@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The P-ARAM Mayhem — Cộng đồng ARAM</title>
-<meta name="description" content="Trang cộng đồng ARAM The P-ARAM Mayhem: thành viên, bảng xếp hạng, chia đội Custom 5vs5.">
+<meta name="description" content="Trang cộng đồng ARAM The P-ARAM Mayhem: thành viên, bảng xếp hạng, Custom.">
 <style>
 :root{
   --bg:#070d18; --bg2:#0b1626; --card:#101f36; --card2:#13263f;
@@ -14,10 +14,23 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.55}
+body{background:#070d18;color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.55}
 a{color:var(--ice);text-decoration:none}
 img{max-width:100%;display:block}
 .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.map-bg{position:fixed;inset:0;z-index:-2;overflow:hidden;background:#070d18}
+.map-bg div{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;will-change:opacity;transform:scale(1.04)}
+.map-bg .m1{background-image:url("https://esportsbetting.com/wp-content/uploads/2022/11/Howling-Abyss-e1668593282103-1024x576.jpg");opacity:1}
+.map-bg .m2{background-image:url("https://gameriv.com/wp-content/uploads/2025/06/image-3.png")}
+.map-bg .m3{background-image:url("https://cdn.oneesports.gg/wp-content/uploads/2025/06/LeagueOfLegends_KoeshinsCrossing_Middle-1024x576.jpg")}
+.map-veil{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(7,13,24,.62),rgba(7,13,24,.86) 55%,rgba(7,13,24,.94));pointer-events:none}
+.map-label{position:fixed;left:16px;bottom:16px;z-index:60;padding:7px 14px;border:1px solid rgba(240,199,94,.65);border-radius:999px;background:rgba(7,13,24,.82);color:#f0c75e;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;pointer-events:none}
+main,footer{position:relative}
+[data-tip]{position:relative}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);z-index:80;width:max-content;max-width:240px;padding:8px 11px;border:1px solid var(--gold);border-radius:8px;background:rgba(7,13,24,.96);color:var(--text);font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;line-height:1.4;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.55);pointer-events:none}
+.lol-icon{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);object-fit:cover;transition:.15s;vertical-align:middle}
+.lol-icon:hover{border-color:var(--gold);transform:scale(1.12);box-shadow:0 0 0 2px rgba(240,199,94,.35),0 6px 18px rgba(0,0,0,.5)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
 /* thanh trên cùng */
 nav{position:sticky;top:0;z-index:50;background:rgba(7,13,24,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
@@ -26,11 +39,11 @@ nav .wrap{display:flex;align-items:center;gap:22px;height:60px}
 .logo span{color:var(--ice)}
 nav .links{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
 nav .links a{color:var(--muted);font-size:15px}
-nav .links a:hover{color:var(--ice)}
+nav .links a:hover{color:var(--gold)}
 
 .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
-.hero-bg{position:absolute;inset:0;background:url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ashe_0.jpg") center 30%/cover no-repeat;filter:saturate(1.05)}
-.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,13,24,.55),rgba(7,13,24,.78) 65%,var(--bg))}
+.hero-bg{position:absolute;inset:0}
+.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,13,24,.25),rgba(7,13,24,.55) 70%,transparent)}
 .hero-inner{position:relative;padding:96px 0 72px;text-align:center}
 .eyebrow{display:inline-block;padding:5px 14px;border:1px solid var(--ice2);border-radius:999px;color:var(--ice);font-size:13px;letter-spacing:2px;text-transform:uppercase;background:rgba(11,22,38,.6)}
 .hero h1{font-size:clamp(38px,7vw,72px);line-height:1.05;margin:20px 0 14px;text-shadow:0 4px 30px rgba(0,0,0,.7)}
@@ -38,7 +51,7 @@ nav .links a:hover{color:var(--ice)}
 .hero p.lead{max-width:720px;margin:0 auto;color:#d7e6f5;font-size:18px;text-shadow:0 2px 12px rgba(0,0,0,.8)}
 .hero-cta{margin-top:30px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 .btn{display:inline-block;padding:12px 26px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px;cursor:pointer;transition:.15s}
-.btn:hover{border-color:var(--ice2);transform:translateY(-1px)}
+.btn:hover{border-color:var(--gold);transform:translateY(-2px) scale(1.02);box-shadow:0 0 0 2px rgba(240,199,94,.3),0 10px 24px rgba(0,0,0,.45)}
 .btn-primary{background:linear-gradient(135deg,var(--ice2),#1b7fb8);border-color:transparent;font-weight:700;color:#04121f}
 .btn-gold{background:linear-gradient(135deg,var(--gold),#d9a93b);border-color:transparent;font-weight:700;color:#241a02}
 .btn-danger{background:transparent;border-color:var(--red);color:#ff93a3}
@@ -46,7 +59,9 @@ nav .links a:hover{color:var(--ice)}
 .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .hero-champs{position:relative;display:flex;justify-content:center;gap:10px;padding:0 20px 42px;flex-wrap:wrap}
 .hero-champs figure{width:86px;text-align:center}
-.hero-champs img{width:86px;height:150px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.hero-champs figure{transition:.15s}.hero-champs figure:hover{transform:translateY(-4px) scale(1.04)}
+.hero-champs img{width:86px;height:150px;object-fit:cover;border-radius:10px;border:1px solid var(--line);transition:.15s}
+.hero-champs figure:hover img{border-color:var(--gold);box-shadow:0 0 0 2px rgba(240,199,94,.35),0 12px 26px rgba(0,0,0,.55)}
 .hero-champs figcaption{font-size:12px;color:var(--muted);margin-top:5px}
 
 section{padding:64px 0 8px}
@@ -56,7 +71,8 @@ section{padding:64px 0 8px}
 .sec-desc{color:var(--muted);max-width:820px;margin-bottom:26px}
 .grid{display:grid;gap:18px}
 .grid-3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.card{background:linear-gradient(180deg,rgba(19,38,63,.92),rgba(16,31,54,.92));border:1px solid var(--line);border-radius:var(--radius);padding:22px;transition:.15s}
+.card:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 0 0 2px rgba(240,199,94,.25),0 14px 30px rgba(0,0,0,.45)}
 .card h3{font-size:19px;margin-bottom:8px}
 .card p{color:var(--muted);font-size:15px}
 .milestone{display:flex;gap:16px;align-items:flex-start}
@@ -65,17 +81,18 @@ section{padding:64px 0 8px}
 
 .empty-note{border:1px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;color:var(--muted);background:rgba(16,31,54,.5)}
 .sample-badge{display:inline-block;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:2px 10px;margin-bottom:10px}
-table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+table{width:100%;border-collapse:collapse;background:rgba(16,31,54,.92);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
 th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line);font-size:15px}
 th{background:var(--card2);color:var(--muted);font-size:13px;letter-spacing:1px;text-transform:uppercase}
 tr:last-child td{border-bottom:none}
 td.rank{font-weight:800;color:var(--gold);width:56px}
 .muted{color:var(--muted)}
 .champ-mini{display:inline-flex;align-items:center;gap:8px}
-.champ-mini img{width:30px;height:30px;border-radius:7px;border:1px solid var(--line)}
+.champ-mini img{width:30px;height:30px;border-radius:7px;border:1px solid var(--line);transition:.15s}
+.card:hover .champ-mini img{border-color:var(--gold);transform:scale(1.1)}
 
 /* chia đội */
-.custom-box{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:26px}
+.custom-box{background:linear-gradient(180deg,rgba(19,38,63,.94),rgba(16,31,54,.94));border:1px solid var(--line);border-radius:20px;padding:26px}
 .add-row{display:flex;gap:10px;flex-wrap:wrap}
 .add-row input[type=text]{flex:1;min-width:220px;padding:13px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:16px}
 .add-row input[type=text]:focus{outline:2px solid var(--ice2)}
@@ -97,7 +114,7 @@ td.rank{font-weight:800;color:var(--gold);width:56px}
 .slot .pin{font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--gold);color:var(--gold)}
 .slot .acts{display:flex;gap:5px}
 .icon-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--text);cursor:pointer;font-size:14px;line-height:1}
-.icon-btn:hover{border-color:var(--ice2)}
+.icon-btn:hover{border-color:var(--gold);transform:scale(1.1);box-shadow:0 0 0 2px rgba(240,199,94,.3)}
 .icon-btn.to-blue{color:#8fcdf7}.icon-btn.to-red{color:#ff9dab}.icon-btn.del{color:#ff93a3}
 .vs{text-align:center;font-weight:900;font-size:22px;color:var(--gold);letter-spacing:2px;margin:14px 0 4px}
 .result-note{text-align:center;color:var(--green);font-weight:700;min-height:24px;margin-top:12px}
@@ -116,11 +133,18 @@ td.rank{font-weight:800;color:var(--gold);width:56px}
 .recent{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .recent span{padding:4px 12px;border-radius:999px;font-size:13px;border:1px solid var(--line);color:var(--muted)}
 
+.map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:18px}
+.map-card{overflow:hidden;padding:0}
+.map-card img{width:100%;height:150px;object-fit:cover}
+.map-card .map-body{padding:18px 22px 22px}
 footer{margin-top:72px;border-top:1px solid var(--line);padding:34px 0 44px;color:var(--muted);font-size:14px}
 footer .wrap{display:grid;gap:10px}
 </style>
 </head>
 <body>
+<div class="map-bg" aria-hidden="true"><div class="m1"></div><div class="m2"></div><div class="m3"></div></div>
+<div class="map-veil" aria-hidden="true"></div>
+<div class="map-label" id="mapLabel">Howling Abyss</div>
 
 <nav>
   <div class="wrap">
@@ -129,31 +153,33 @@ footer .wrap{display:grid;gap:10px}
       <a href="#co-che">Cơ chế</a>
       <a href="#thanh-vien">Thành viên</a>
       <a href="#xep-hang">Xếp hạng</a>
-      <a href="#custom">Custom 5vs5</a>
+      <a href="#custom">Custom</a>
     </div>
   </div>
 </nav>
 
 <header class="hero" id="top">
-  <div class="hero-bg" role="img" aria-label="Ảnh tướng Ashe trên cầu băng ARAM (Data Dragon)"></div>
+  <div class="hero-bg" aria-hidden="true"></div>
   <div class="wrap hero-inner">
-    <span class="eyebrow">Cầu băng · ARAM · Cộng đồng</span>
+    <span class="eyebrow">ARAM · Howling Abyss · Butcher's Bridge · Koeshin's Crossing</span>
     <h1>The P-ARAM <span class="ice">Mayhem</span></h1>
     <p class="lead">Chỗ anh em tụ lại quẩy ARAM. Chơi cùng đội là được track tự động:
       5 game thành thành viên, 25 game mở full stats — winrate, KDA, tướng tủ,
-      lịch sử trận, xem cả trên web lẫn Discord.</p>
+      lịch sử trận, xem cả trên web lẫn Discord. Đang chơi luân phiên ba map ARAM:
+      <b>Howling Abyss</b>, <b>Butcher's Bridge</b> và <b>Koeshin's Crossing</b> —
+      cuộn xuống là nền trang cũng đi qua đủ ba map đó.</p>
     <div class="hero-cta">
-      <a class="btn btn-primary" href="#custom">Chia đội Custom 5vs5</a>
+      <a class="btn btn-primary" href="#custom" data-tip="Vào phòng chờ, ghim người rồi chia hai đội">Custom</a>
       <a class="btn" href="#co-che">Xem cơ chế thành viên</a>
     </div>
   </div>
   <div class="hero-champs" aria-label="Một số tướng quen thuộc trên cầu băng">
-    <figure><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Ashe_0.jpg" alt="Ashe"><figcaption>Ashe</figcaption></figure>
-    <figure><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Lux_0.jpg" alt="Lux"><figcaption>Lux</figcaption></figure>
-    <figure><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Ezreal_0.jpg" alt="Ezreal"><figcaption>Ezreal</figcaption></figure>
-    <figure><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Yasuo_0.jpg" alt="Yasuo"><figcaption>Yasuo</figcaption></figure>
-    <figure><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Jinx_0.jpg" alt="Jinx"><figcaption>Jinx</figcaption></figure>
-    <figure><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Teemo_0.jpg" alt="Teemo"><figcaption>Teemo</figcaption></figure>
+    <figure data-tip="Ashe — Cung Băng, poke và làm chậm trên cầu"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Ashe_0.jpg" alt="Ashe"><figcaption>Ashe</figcaption></figure>
+    <figure data-tip="Lux — Tiểu Thư Ánh Sáng, trói và cầu vồng cuối"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Lux_0.jpg" alt="Lux"><figcaption>Lux</figcaption></figure>
+    <figure data-tip="Ezreal — Nhà Thám Hiểm, rỉa Q từ xa"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Ezreal_0.jpg" alt="Ezreal"><figcaption>Ezreal</figcaption></figure>
+    <figure data-tip="Yasuo — Kẻ Bất Dung Thứ, tường gió chặn đạn"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Yasuo_0.jpg" alt="Yasuo"><figcaption>Yasuo</figcaption></figure>
+    <figure data-tip="Jinx — Khẩu Pháo Nổi Loạn, reset là quẩy"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Jinx_0.jpg" alt="Jinx"><figcaption>Jinx</figcaption></figure>
+    <figure data-tip="Teemo — Trinh Sát Nhanh Nhẹn, nấm khắp cầu"><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Teemo_0.jpg" alt="Teemo"><figcaption>Teemo</figcaption></figure>
   </div>
 </header>
 
@@ -161,7 +187,8 @@ footer .wrap{display:grid;gap:10px}
   <section id="co-che">
     <div class="sec-head"><span class="tag">Cơ chế</span><h2>Chơi cùng nhau là thành thành viên</h2></div>
     <p class="sec-desc">Không cần đăng ký gì hết. Cứ vào chơi cùng đội là hệ thống tự track,
-      hồ sơ mở dần theo số game.</p>
+      hồ sơ mở dần theo số game — bất kể trận đó rơi vào Howling Abyss,
+      Butcher's Bridge hay Koeshin's Crossing.</p>
     <div class="grid grid-3">
       <div class="card milestone">
         <div class="num">5</div>
@@ -180,12 +207,29 @@ footer .wrap{display:grid;gap:10px}
         </div>
       </div>
       <div class="card milestone">
-        <div class="num">!</div>
+        <div class="num"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3157.png" alt="Đồng Hồ Cát Zhonya" data-tip="Đồng Hồ Cát Zhonya — câu giờ chờ hồi chiêu, giống gõ !profile chờ bot trả thẻ"></div>
         <div>
           <h3>Lệnh profile trên Discord</h3>
           <p>Gõ <b>!profile</b> trong Discord là bot trả thẻ hồ sơ:
              winrate, KDA, tướng tủ, kết quả mấy trận gần nhất.</p>
         </div>
+      </div>
+    </div>
+    <div class="map-grid">
+      <div class="card map-card">
+        <img src="https://esportsbetting.com/wp-content/uploads/2022/11/Howling-Abyss-e1668593282103-1024x576.jpg" alt="Map Howling Abyss">
+        <div class="map-body"><h3>Howling Abyss</h3>
+        <p>Cầu băng Freljord kinh điển, một lane thẳng, cổng băng đưa nhanh ra tiền tuyến.</p></div>
+      </div>
+      <div class="card map-card">
+        <img src="https://gameriv.com/wp-content/uploads/2025/06/image-3.png" alt="Map Butcher's Bridge">
+        <div class="map-body"><h3>Butcher's Bridge</h3>
+        <p>Cầu Bilgewater, bắn pháo từ nhà ra lane, giữa map có hốc Power Flower hồi máu.</p></div>
+      </div>
+      <div class="card map-card">
+        <img src="https://cdn.oneesports.gg/wp-content/uploads/2025/06/LeagueOfLegends_KoeshinsCrossing_Middle-1024x576.jpg" alt="Map Koeshin's Crossing">
+        <div class="map-body"><h3>Koeshin's Crossing</h3>
+        <p>Cầu Hoa Linh Ionia, giữa map phình rộng, Bloom Portal nối hai bên cầu.</p></div>
       </div>
     </div>
   </section>
@@ -196,17 +240,17 @@ footer .wrap{display:grid;gap:10px}
     <div class="grid grid-3">
       <div class="card">
         <span class="sample-badge">Thẻ mẫu</span>
-        <h3><span class="champ-mini"><img src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Ashe.png" alt="Icon Ashe"> Tên thành viên</span></h3>
+        <h3><span class="champ-mini"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Ashe.png" alt="Icon Ashe" data-tip="Tướng tủ mẫu: Ashe (thẻ mẫu, chưa có dữ liệu thật)"> Tên thành viên</span></h3>
         <p>Riot ID: —<br>Số game đã track: —<br>Trạng thái: chờ đủ 5 game</p>
       </div>
       <div class="card">
         <span class="sample-badge">Thẻ mẫu</span>
-        <h3><span class="champ-mini"><img src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Lux.png" alt="Icon Lux"> Tên thành viên</span></h3>
+        <h3><span class="champ-mini"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Lux.png" alt="Icon Lux" data-tip="Tướng tủ mẫu: Lux (thẻ mẫu, chưa có dữ liệu thật)"> Tên thành viên</span></h3>
         <p>Riot ID: —<br>Số game đã track: —<br>Trạng thái: thành viên (≥ 5 game)</p>
       </div>
       <div class="card">
         <span class="sample-badge">Thẻ mẫu</span>
-        <h3><span class="champ-mini"><img src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Ezreal.png" alt="Icon Ezreal"> Tên thành viên</span></h3>
+        <h3><span class="champ-mini"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Ezreal.png" alt="Icon Ezreal" data-tip="Tướng tủ mẫu: Ezreal (thẻ mẫu, chưa có dữ liệu thật)"> Tên thành viên</span></h3>
         <p>Riot ID: —<br>Số game đã track: —<br>Trạng thái: đã mở stats (≥ 25 game)</p>
       </div>
     </div>
@@ -227,7 +271,7 @@ footer .wrap{display:grid;gap:10px}
     </table>
   </section>
   <section id="custom">
-    <div class="sec-head"><span class="tag">Custom</span><h2>Chia đội 5vs5</h2></div>
+    <div class="sec-head"><span class="tag">Custom</span><h2>Custom</h2></div>
     <p class="sec-desc">Nhập tên vào phòng chờ, muốn ghim ai vào Xanh/Đỏ trước thì ghim,
       còn lại bấm chia đội cho nó bốc ngẫu nhiên đủ 5 vs 5.</p>
 
@@ -238,9 +282,9 @@ footer .wrap{display:grid;gap:10px}
       </form>
 
       <div class="toolbar">
-        <button class="btn btn-gold" id="splitBtn" type="button">🎲 Chia đội 5vs5</button>
-        <button class="btn" id="shuffleBtn" type="button">Chia lại</button>
-        <button class="btn" id="sampleBtn" type="button">Điền 10 tên mẫu để thử</button>
+        <button class="btn btn-gold" id="splitBtn" type="button" data-tip="Bốc ngẫu nhiên người chưa ghim vào hai đội"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3031.png" alt=""> Chia đội</button>
+        <button class="btn" id="shuffleBtn" type="button" data-tip="Bốc lại từ đầu, người đã ghim giữ nguyên đội"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3089.png" alt=""> Chia lại</button>
+        <button class="btn" id="sampleBtn" type="button" data-tip="Chỉ để thử giao diện, không phải thành viên thật"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3072.png" alt=""> Điền 10 tên mẫu để thử</button>
         <button class="btn btn-danger" id="clearBtn" type="button">Xóa hết</button>
       </div>
 
@@ -248,25 +292,25 @@ footer .wrap{display:grid;gap:10px}
 
       <div class="arena">
         <div class="team-col blue">
-          <h3>🔵 Đội Xanh</h3>
+          <h3><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Ashe.png" alt="" data-tip="Đội Xanh — bên trái cầu"> Đội Xanh</h3>
           <p class="count" id="blueCount"></p>
           <div id="blueList"></div>
         </div>
         <div class="team-col wait">
-          <h3>⏳ Phòng chờ</h3>
+          <h3><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3157.png" alt="" data-tip="Đồng Hồ Cát Zhonya — chờ đủ người rồi chia đội"> Phòng chờ</h3>
           <p class="count" id="waitCount"></p>
           <div id="waitList"></div>
           <p class="hint"><b>X</b> ghim vào Xanh, <b>Đ</b> ghim vào Đỏ, <b>✕</b> xóa.
              Đã ghim thì chia đội không bốc lại nữa. Bấm lại nút ghim để bỏ ghim.</p>
         </div>
         <div class="team-col red">
-          <h3>🔴 Đội Đỏ</h3>
+          <h3><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Jinx.png" alt="" data-tip="Đội Đỏ — bên phải cầu"> Đội Đỏ</h3>
           <p class="count" id="redCount"></p>
           <div id="redList"></div>
         </div>
       </div>
 
-      <p class="vs" id="vsLine" hidden>ĐỘI XANH &nbsp;⚔&nbsp; ĐỘI ĐỎ</p>
+      <p class="vs" id="vsLine" hidden>ĐỘI XANH &nbsp;vs&nbsp; ĐỘI ĐỎ</p>
       <p class="result-note" id="resultNote"></p>
     </div>
   </section>
@@ -276,13 +320,29 @@ footer .wrap{display:grid;gap:10px}
 <footer>
   <div class="wrap">
     <p><strong style="color:var(--text)">The P-ARAM Mayhem</strong> — dự án cá nhân làm chơi cho vui, mọi người cùng vui.</p>
-    <p>Ảnh tướng lấy từ Data Dragon của Riot. Dự án không liên quan gì tới Riot Games,
+    <p>Ảnh tướng/trang bị lấy từ Data Dragon của Riot, ảnh map là ảnh chụp map ARAM thật. Dự án không liên quan gì tới Riot Games,
        Liên Minh Huyền Thoại là thương hiệu của Riot Games, Inc.</p>
   </div>
 </footer>
 
 <script>
-// chia đội custom 5vs5
+// nền cuộn qua 3 map: Howling Abyss -> Butcher's Bridge -> Koeshin's Crossing
+const mapLayers = document.querySelectorAll('.map-bg div')
+const mapNames = ['Howling Abyss', "Butcher's Bridge", "Koeshin's Crossing"]
+let ticking = false
+function veNen() {
+  ticking = false
+  const max = document.documentElement.scrollHeight - innerHeight
+  const t = max > 0 ? Math.min(2, Math.max(0, scrollY / max * 2)) : 0
+  mapLayers.forEach((el, i) => el.style.opacity = Math.max(0, 1 - Math.abs(t - i)))
+  $('mapLabel').textContent = mapNames[Math.round(t)]
+}
+addEventListener('scroll', () => {
+  if (!ticking) { ticking = true; requestAnimationFrame(veNen) }
+}, { passive: true })
+addEventListener('resize', veNen)
+
+// chia đội custom
 // mỗi người: { id, name, pin, team }  pin/team là 'blue' | 'red' | null
 // pin = ghim cứng vào đội đó, chia lại cũng không đổi
 let players = []
@@ -290,6 +350,7 @@ let nextId = 1
 
 const $ = id => document.getElementById(id)
 const input = $('nameInput'), note = $('resultNote')
+veNen()
 
 const esc = s => s.replace(/[&<>"']/g, c =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
