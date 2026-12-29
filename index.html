@@ -24,7 +24,6 @@ img{max-width:100%;display:block}
 .map-bg .m2{background-image:url("https://gameriv.com/wp-content/uploads/2025/06/image-3.png")}
 .map-bg .m3{background-image:url("https://cdn.oneesports.gg/wp-content/uploads/2025/06/LeagueOfLegends_KoeshinsCrossing_Middle-1024x576.jpg")}
 .map-veil{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(7,13,24,.62),rgba(7,13,24,.86) 55%,rgba(7,13,24,.94));pointer-events:none}
-.map-label{position:fixed;left:16px;bottom:16px;z-index:60;padding:7px 14px;border:1px solid rgba(240,199,94,.65);border-radius:999px;background:rgba(7,13,24,.82);color:#f0c75e;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;pointer-events:none}
 main,footer{position:relative}
 [data-tip]{position:relative}
 [data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);z-index:80;width:max-content;max-width:240px;padding:8px 11px;border:1px solid var(--gold);border-radius:8px;background:rgba(7,13,24,.96);color:var(--text);font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;line-height:1.4;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.55);pointer-events:none}
@@ -133,10 +132,6 @@ td.rank{font-weight:800;color:var(--gold);width:56px}
 .recent{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .recent span{padding:4px 12px;border-radius:999px;font-size:13px;border:1px solid var(--line);color:var(--muted)}
 
-.map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:18px}
-.map-card{overflow:hidden;padding:0}
-.map-card img{width:100%;height:150px;object-fit:cover}
-.map-card .map-body{padding:18px 22px 22px}
 footer{margin-top:72px;border-top:1px solid var(--line);padding:34px 0 44px;color:var(--muted);font-size:14px}
 footer .wrap{display:grid;gap:10px}
 </style>
@@ -144,7 +139,6 @@ footer .wrap{display:grid;gap:10px}
 <body>
 <div class="map-bg" aria-hidden="true"><div class="m1"></div><div class="m2"></div><div class="m3"></div></div>
 <div class="map-veil" aria-hidden="true"></div>
-<div class="map-label" id="mapLabel">Howling Abyss</div>
 
 <nav>
   <div class="wrap">
@@ -161,13 +155,11 @@ footer .wrap{display:grid;gap:10px}
 <header class="hero" id="top">
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="wrap hero-inner">
-    <span class="eyebrow">ARAM · Howling Abyss · Butcher's Bridge · Koeshin's Crossing</span>
+    <span class="eyebrow">ARAM · Howling Abyss</span>
     <h1>The P-ARAM <span class="ice">Mayhem</span></h1>
     <p class="lead">Chỗ anh em tụ lại quẩy ARAM. Chơi cùng đội là được track tự động:
       5 game thành thành viên, 25 game mở full stats — winrate, KDA, tướng tủ,
-      lịch sử trận, xem cả trên web lẫn Discord. Đang chơi luân phiên ba map ARAM:
-      <b>Howling Abyss</b>, <b>Butcher's Bridge</b> và <b>Koeshin's Crossing</b> —
-      cuộn xuống là nền trang cũng đi qua đủ ba map đó.</p>
+      lịch sử trận, xem cả trên web lẫn Discord.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#custom" data-tip="Vào phòng chờ, ghim người rồi chia hai đội">Custom</a>
       <a class="btn" href="#co-che">Xem cơ chế thành viên</a>
@@ -187,8 +179,7 @@ footer .wrap{display:grid;gap:10px}
   <section id="co-che">
     <div class="sec-head"><span class="tag">Cơ chế</span><h2>Chơi cùng nhau là thành thành viên</h2></div>
     <p class="sec-desc">Không cần đăng ký gì hết. Cứ vào chơi cùng đội là hệ thống tự track,
-      hồ sơ mở dần theo số game — bất kể trận đó rơi vào Howling Abyss,
-      Butcher's Bridge hay Koeshin's Crossing.</p>
+      hồ sơ mở dần theo số game.</p>
     <div class="grid grid-3">
       <div class="card milestone">
         <div class="num">5</div>
@@ -213,23 +204,6 @@ footer .wrap{display:grid;gap:10px}
           <p>Gõ <b>!profile</b> trong Discord là bot trả thẻ hồ sơ:
              winrate, KDA, tướng tủ, kết quả mấy trận gần nhất.</p>
         </div>
-      </div>
-    </div>
-    <div class="map-grid">
-      <div class="card map-card">
-        <img src="https://esportsbetting.com/wp-content/uploads/2022/11/Howling-Abyss-e1668593282103-1024x576.jpg" alt="Map Howling Abyss">
-        <div class="map-body"><h3>Howling Abyss</h3>
-        <p>Cầu băng Freljord kinh điển, một lane thẳng, cổng băng đưa nhanh ra tiền tuyến.</p></div>
-      </div>
-      <div class="card map-card">
-        <img src="https://gameriv.com/wp-content/uploads/2025/06/image-3.png" alt="Map Butcher's Bridge">
-        <div class="map-body"><h3>Butcher's Bridge</h3>
-        <p>Cầu Bilgewater, bắn pháo từ nhà ra lane, giữa map có hốc Power Flower hồi máu.</p></div>
-      </div>
-      <div class="card map-card">
-        <img src="https://cdn.oneesports.gg/wp-content/uploads/2025/06/LeagueOfLegends_KoeshinsCrossing_Middle-1024x576.jpg" alt="Map Koeshin's Crossing">
-        <div class="map-body"><h3>Koeshin's Crossing</h3>
-        <p>Cầu Hoa Linh Ionia, giữa map phình rộng, Bloom Portal nối hai bên cầu.</p></div>
       </div>
     </div>
   </section>
@@ -271,7 +245,7 @@ footer .wrap{display:grid;gap:10px}
     </table>
   </section>
   <section id="custom">
-    <div class="sec-head"><span class="tag">Custom</span><h2>Custom</h2></div>
+    <div class="sec-head"><h2>Custom</h2></div>
     <p class="sec-desc">Nhập tên vào phòng chờ, muốn ghim ai vào Xanh/Đỏ trước thì ghim,
       còn lại bấm chia đội cho nó bốc ngẫu nhiên đủ 5 vs 5.</p>
 
@@ -328,14 +302,12 @@ footer .wrap{display:grid;gap:10px}
 <script>
 // nền cuộn qua 3 map: Howling Abyss -> Butcher's Bridge -> Koeshin's Crossing
 const mapLayers = document.querySelectorAll('.map-bg div')
-const mapNames = ['Howling Abyss', "Butcher's Bridge", "Koeshin's Crossing"]
 let ticking = false
 function veNen() {
   ticking = false
   const max = document.documentElement.scrollHeight - innerHeight
   const t = max > 0 ? Math.min(2, Math.max(0, scrollY / max * 2)) : 0
   mapLayers.forEach((el, i) => el.style.opacity = Math.max(0, 1 - Math.abs(t - i)))
-  $('mapLabel').textContent = mapNames[Math.round(t)]
 }
 addEventListener('scroll', () => {
   if (!ticking) { ticking = true; requestAnimationFrame(veNen) }
