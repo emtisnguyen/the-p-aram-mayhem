@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The P-ARAM Mayhem — Cộng đồng ARAM</title>
+<meta name="description" content="Trang cộng đồng ARAM The P-ARAM Mayhem: thành viên, bảng xếp hạng, chia đội Custom 5vs5 và thẻ profile.">
+<style>
+:root{
+  --bg:#070d18; --bg2:#0b1626; --card:#101f36; --card2:#13263f;
+  --line:#23405f; --text:#eaf2fb; --muted:#9db4cc; --ice:#7fd4ff;
+  --ice2:#38b6e8; --gold:#f0c75e; --blue:#2f9be8; --red:#e84a5f;
+  --green:#3ddc97; --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.55}
+a{color:var(--ice);text-decoration:none}
+img{max-width:100%;display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* ===== Thanh điều hướng ===== */
+nav{position:sticky;top:0;z-index:50;background:rgba(7,13,24,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:60px}
+.logo{font-weight:800;letter-spacing:.5px;font-size:18px;color:var(--text)}
+.logo span{color:var(--ice)}
+nav .links{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
+nav .links a{color:var(--muted);font-size:15px}
+nav .links a:hover{color:var(--ice)}
+
+/* ===== Hero cầu băng ===== */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero-bg{position:absolute;inset:0;background:url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ashe_0.jpg") center 30%/cover no-repeat;filter:saturate(1.05)}
+.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,13,24,.55),rgba(7,13,24,.78) 65%,var(--bg))}
+.hero-inner{position:relative;padding:96px 0 72px;text-align:center}
+.eyebrow{display:inline-block;padding:5px 14px;border:1px solid var(--ice2);border-radius:999px;color:var(--ice);font-size:13px;letter-spacing:2px;text-transform:uppercase;background:rgba(11,22,38,.6)}
+.hero h1{font-size:clamp(38px,7vw,72px);line-height:1.05;margin:20px 0 14px;text-shadow:0 4px 30px rgba(0,0,0,.7)}
+.hero h1 .ice{color:var(--ice)}
+.hero p.lead{max-width:720px;margin:0 auto;color:#d7e6f5;font-size:18px;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.hero-cta{margin-top:30px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-block;padding:12px 26px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--ice2);transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(135deg,var(--ice2),#1b7fb8);border-color:transparent;font-weight:700;color:#04121f}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#d9a93b);border-color:transparent;font-weight:700;color:#241a02}
+.btn-danger{background:transparent;border-color:var(--red);color:#ff93a3}
+.btn-sm{padding:7px 14px;font-size:14px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.hero-champs{position:relative;display:flex;justify-content:center;gap:10px;padding:0 20px 42px;flex-wrap:wrap}
+.hero-champs figure{width:86px;text-align:center}
+.hero-champs img{width:86px;height:150px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.hero-champs figcaption{font-size:12px;color:var(--muted);margin-top:5px}
+
+/* ===== Mục chung ===== */
+section{padding:64px 0 8px}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px;flex-wrap:wrap}
+.sec-head h2{font-size:30px}
+.sec-head .tag{color:var(--ice);font-size:13px;letter-spacing:2px;text-transform:uppercase}
+.sec-desc{color:var(--muted);max-width:820px;margin-bottom:26px}
+.grid{display:grid;gap:18px}
+.grid-3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.card h3{font-size:19px;margin-bottom:8px}
+.card p{color:var(--muted);font-size:15px}
+.milestone{display:flex;gap:16px;align-items:flex-start}
+.milestone .num{flex:0 0 auto;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:22px;font-weight:800;background:rgba(56,182,232,.15);color:var(--ice);border:1px solid var(--ice2)}
+.milestone.gold .num{background:rgba(240,199,94,.14);color:var(--gold);border-color:var(--gold)}
+
+/* ===== Thành viên / bảng xếp hạng ===== */
+.empty-note{border:1px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;color:var(--muted);background:rgba(16,31,54,.5)}
+.sample-badge{display:inline-block;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:2px 10px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line);font-size:15px}
+th{background:var(--card2);color:var(--muted);font-size:13px;letter-spacing:1px;text-transform:uppercase}
+tr:last-child td{border-bottom:none}
+td.rank{font-weight:800;color:var(--gold);width:56px}
+.muted{color:var(--muted)}
+.champ-mini{display:inline-flex;align-items:center;gap:8px}
+.champ-mini img{width:30px;height:30px;border-radius:7px;border:1px solid var(--line)}
+
+/* ===== Custom 5vs5 ===== */
+.custom-box{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:26px}
+.add-row{display:flex;gap:10px;flex-wrap:wrap}
+.add-row input[type=text]{flex:1;min-width:220px;padding:13px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:16px}
+.add-row input[type=text]:focus{outline:2px solid var(--ice2)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 6px}
+.status-line{color:var(--muted);font-size:15px;margin:10px 0 18px}
+.status-line b{color:var(--ice)}
+.arena{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:18px;margin-top:8px}
+@media(max-width:900px){.arena{grid-template-columns:1fr}}
+.team-col{border-radius:var(--radius);padding:18px;border:1px solid var(--line);background:rgba(11,22,38,.65);min-height:220px}
+.team-col.blue{border-top:4px solid var(--blue)}
+.team-col.red{border-top:4px solid var(--red)}
+.team-col.wait{border-top:4px solid var(--gold)}
+.team-col h3{font-size:18px;margin-bottom:4px}
+.team-col.blue h3{color:#8fcdf7}.team-col.red h3{color:#ff9dab}.team-col.wait h3{color:var(--gold)}
+.team-col .count{color:var(--muted);font-size:13px;margin-bottom:14px}
+.slot{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:9px;background:var(--card)}
+.slot.empty{border-style:dashed;color:var(--muted);background:transparent;justify-content:center;font-size:14px}
+.slot .pname{flex:1;font-weight:600;word-break:break-word}
+.slot .pin{font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--gold);color:var(--gold)}
+.slot .acts{display:flex;gap:5px}
+.icon-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--text);cursor:pointer;font-size:14px;line-height:1}
+.icon-btn:hover{border-color:var(--ice2)}
+.icon-btn.to-blue{color:#8fcdf7}.icon-btn.to-red{color:#ff9dab}.icon-btn.del{color:#ff93a3}
+.vs{text-align:center;font-weight:900;font-size:22px;color:var(--gold);letter-spacing:2px;margin:14px 0 4px}
+.result-note{text-align:center;color:var(--green);font-weight:700;min-height:24px;margin-top:12px}
+.hint{color:var(--muted);font-size:14px;margin-top:14px}
+
+/* ===== Thẻ profile ===== */
+.profile-card{max-width:520px;margin:0 auto;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.profile-banner{height:170px;background:url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Lux_0.jpg") center 25%/cover no-repeat;position:relative}
+.profile-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent,rgba(16,31,54,.95))}
+.profile-body{padding:0 24px 24px;margin-top:-44px;position:relative}
+.avatar{width:88px;height:88px;border-radius:18px;border:3px solid var(--ice2);object-fit:cover;background:var(--bg2)}
+.profile-body h3{font-size:24px;margin-top:10px}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.stat{background:rgba(11,22,38,.7);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.stat .v{font-size:24px;font-weight:800;color:var(--ice)}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.recent{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.recent span{padding:4px 12px;border-radius:999px;font-size:13px;border:1px solid var(--line);color:var(--muted)}
+
+footer{margin-top:72px;border-top:1px solid var(--line);padding:34px 0 44px;color:var(--muted);font-size:14px}
+footer .wrap{display:grid;gap:10px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#top">The P-ARAM <span>Mayhem</span></a>
+    <div class="links">
+      <a href="#co-che">Cơ chế</a>
+      <a href="#thanh-vien">Thành viên</a>
+      <a href="#xep-hang">Xếp hạng</a>
+      <a href="#custom">Custom 5vs5</a>
+      <a href="#profile">Profile</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-bg" role="img" aria-label="Ảnh tướng Ashe trên cầu băng ARAM (Data Dragon)"></div>
+  <div class="wrap hero-inner">
+    <span class="eyebrow">Cầu băng · ARAM · Cộng đồng</span>
+    <h1>The P-ARAM <span class="ice">Mayhem</span></h1>
+    <p class="lead">Nơi anh em tụ họp quẩy ARAM: chơi cùng đội là được ghi track tự động,
+      đủ 5 game thành thành viên, đủ 25 game mở stats đầy đủ — tỉ lệ thắng, KDA,
+      tướng tủ và lịch sử trận đều hiện trên hồ sơ và thẻ profile Discord.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#custom">Chia đội Custom 5vs5</a>
+      <a class="btn" href="#co-che">Xem cơ chế thành viên</a>
+    </div>
+  </div>
+  <div class="hero-champs" aria-label="Một số tướng quen thuộc trên cầu băng">
+    <figure><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Ashe_0.jpg" alt="Ashe"><figcaption>Ashe</figcaption></figure>
+    <figure><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Lux_0.jpg" alt="Lux"><figcaption>Lux</figcaption></figure>
+    <figure><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Ezreal_0.jpg" alt="Ezreal"><figcaption>Ezreal</figcaption></figure>
+    <figure><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Yasuo_0.jpg" alt="Yasuo"><figcaption>Yasuo</figcaption></figure>
+    <figure><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Jinx_0.jpg" alt="Jinx"><figcaption>Jinx</figcaption></figure>
+    <figure><img src="https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Teemo_0.jpg" alt="Teemo"><figcaption>Teemo</figcaption></figure>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== Cơ chế 5 / 25 game ===== -->
+  <section id="co-che">
+    <div class="sec-head"><span class="tag">Cơ chế</span><h2>Chơi cùng nhau là thành thành viên</h2></div>
+    <p class="sec-desc">Không cần đăng ký rườm rà. Hệ thống tự ghi track mỗi trận ARAM chơi cùng đội
+      trong server Discord của nhóm, rồi mở dần hồ sơ theo số game đã chơi.</p>
+    <div class="grid grid-3">
+      <div class="card milestone">
+        <div class="num">5</div>
+        <div>
+          <h3>Đủ 5 game — vào danh bạ</h3>
+          <p>Chơi đủ 5 game cùng đội, người chơi tự động được thêm vào danh bạ thành viên
+             và bot Discord nhắn thông báo chào mừng trong kênh của đội.</p>
+        </div>
+      </div>
+      <div class="card milestone gold">
+        <div class="num">25</div>
+        <div>
+          <h3>Đủ 25 game — mở stats</h3>
+          <p>Thêm 20 game nữa (tổng 25), hồ sơ mở stats đầy đủ: tỉ lệ thắng, KDA,
+             tướng tủ, trang bị hay lên và dãy trận gần nhất. Bot cũng báo mốc này.</p>
+        </div>
+      </div>
+      <div class="card milestone">
+        <div class="num">!</div>
+        <div>
+          <h3>Lệnh profile trên Discord</h3>
+          <p>Gõ lệnh profile trong kênh Discord để nhận thẻ hồ sơ: tỉ lệ thắng, KDA,
+             K/D/A trung bình, tướng tủ và kết quả các trận gần nhất.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Thành viên ===== -->
+  <section id="thanh-vien">
+    <div class="sec-head"><span class="tag">Danh bạ</span><h2>Thành viên</h2></div>
+    <p class="sec-desc">Thành viên được thêm tự động khi đủ 5 game chơi cùng đội.
+      Bản trang tĩnh này chưa nối dữ liệu thật nên danh sách để trống — các thẻ dưới đây chỉ là mẫu giao diện.</p>
+    <div class="grid grid-3">
+      <div class="card">
+        <span class="sample-badge">Thẻ mẫu</span>
+        <h3><span class="champ-mini"><img src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Ashe.png" alt="Icon Ashe"> Tên thành viên</span></h3>
+        <p>Riot ID: —<br>Số game đã track: —<br>Trạng thái: chờ đủ 5 game</p>
+      </div>
+      <div class="card">
+        <span class="sample-badge">Thẻ mẫu</span>
+        <h3><span class="champ-mini"><img src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Lux.png" alt="Icon Lux"> Tên thành viên</span></h3>
+        <p>Riot ID: —<br>Số game đã track: —<br>Trạng thái: thành viên (≥ 5 game)</p>
+      </div>
+      <div class="card">
+        <span class="sample-badge">Thẻ mẫu</span>
+        <h3><span class="champ-mini"><img src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Ezreal.png" alt="Icon Ezreal"> Tên thành viên</span></h3>
+        <p>Riot ID: —<br>Số game đã track: —<br>Trạng thái: đã mở stats (≥ 25 game)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Bảng xếp hạng ===== -->
+  <section id="xep-hang">
+    <div class="sec-head"><span class="tag">Bảng xếp hạng</span><h2>Top cầu băng</h2></div>
+    <p class="sec-desc">Xếp hạng theo tỉ lệ thắng và KDA của các thành viên đã mở stats (≥ 25 game).
+      Chưa có dữ liệu thật trong bản tĩnh — bảng dưới là khung mẫu trống.</p>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Thành viên</th><th>Tướng tủ</th><th>Game</th><th>Tỉ lệ thắng</th><th>KDA</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="rank">1</td><td class="muted">— (mẫu trống)</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr>
+        <tr><td class="rank">2</td><td class="muted">— (mẫu trống)</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr>
+        <tr><td class="rank">3</td><td class="muted">— (mẫu trống)</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ===== Custom 5vs5 ===== -->
+  <section id="custom">
+    <div class="sec-head"><span class="tag">Custom</span><h2>Chia đội 5vs5</h2></div>
+    <p class="sec-desc">Nhập tên người chơi vào phòng chờ, có thể cố định một người vào đội Xanh hoặc đội Đỏ
+      trước, rồi bấm chia đội để hệ thống bốc ngẫu nhiên phần còn lại cho đủ 5 vs 5.</p>
+
+    <div class="custom-box">
+      <form class="add-row" id="addForm">
+        <input type="text" id="nameInput" placeholder="Nhập tên người chơi rồi nhấn Enter…" maxlength="40" autocomplete="off">
+        <button class="btn btn-primary" type="submit">Thêm vào phòng chờ</button>
+      </form>
+
+      <div class="toolbar">
+        <button class="btn btn-gold" id="splitBtn" type="button">🎲 Chia đội 5vs5</button>
+        <button class="btn" id="shuffleBtn" type="button">Chia lại</button>
+        <button class="btn" id="sampleBtn" type="button">Điền 10 tên mẫu để thử</button>
+        <button class="btn btn-danger" id="clearBtn" type="button">Xóa hết</button>
+      </div>
+
+      <p class="status-line" id="statusLine"></p>
+
+      <div class="arena">
+        <div class="team-col blue">
+          <h3>🔵 Đội Xanh</h3>
+          <p class="count" id="blueCount"></p>
+          <div id="blueList"></div>
+        </div>
+        <div class="team-col wait">
+          <h3>⏳ Phòng chờ</h3>
+          <p class="count" id="waitCount"></p>
+          <div id="waitList"></div>
+          <p class="hint">Nút <b>X</b> cố định vào đội Xanh, nút <b>Đ</b> cố định vào đội Đỏ,
+             nút <b>✕</b> xóa khỏi danh sách. Người đã cố định sẽ không bị bốc lại khi chia đội.</p>
+        </div>
+        <div class="team-col red">
+          <h3>🔴 Đội Đỏ</h3>
+          <p class="count" id="redCount"></p>
+          <div id="redList"></div>
+        </div>
+      </div>
+
+      <p class="vs" id="vsLine" hidden>ĐỘI XANH &nbsp;⚔&nbsp; ĐỘI ĐỎ</p>
+      <p class="result-note" id="resultNote"></p>
+    </div>
+  </section>
+
+  <!-- ===== Thẻ profile mẫu ===== -->
+  <section id="profile">
+    <div class="sec-head"><span class="tag">Profile</span><h2>Thẻ hồ sơ thành viên</h2></div>
+    <p class="sec-desc">Thẻ mẫu trống — khi thành viên đủ 25 game, các chỉ số thật sẽ hiện ở đây
+      và trong thẻ profile mà bot Discord trả về.</p>
+    <div class="profile-card">
+      <div class="profile-banner" role="img" aria-label="Ảnh tướng Lux (Data Dragon)"></div>
+      <div class="profile-body">
+        <img class="avatar" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Lux.png" alt="Icon tướng mẫu">
+        <span class="sample-badge" style="margin-top:12px">Thẻ mẫu trống</span>
+        <h3>Tên thành viên</h3>
+        <p class="muted">Riot ID: — · Đã track: — game · Trạng thái: chưa mở stats</p>
+        <div class="stat-row">
+          <div class="stat"><div class="v">—%</div><div class="k">Tỉ lệ thắng</div></div>
+          <div class="stat"><div class="v">—</div><div class="k">KDA</div></div>
+          <div class="stat"><div class="v">—</div><div class="k">Tướng tủ</div></div>
+        </div>
+        <p class="muted">K/D/A trung bình: — / — / —</p>
+        <p class="muted" style="margin-top:10px">Trận gần nhất:</p>
+        <div class="recent"><span>—</span><span>—</span><span>—</span><span>—</span><span>—</span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong style="color:var(--text)">The P-ARAM Mayhem</strong> — trang cộng đồng ARAM phi thương mại do nhóm tự làm.</p>
+    <p>Ảnh tướng và icon lấy từ Data Dragon CDN của Riot Games (ddragon.leagueoflegends.com).
+       Dự án không liên kết, không được Riot Games tài trợ hay xác nhận. Liên Minh Huyền Thoại là thương hiệu của Riot Games, Inc.</p>
+    <p>Code trang tĩnh, bot Discord và tài liệu mô tả nằm trong repo GitHub của dự án.</p>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* ===== Custom 5vs5: phòng chờ + cố định đội + chia ngẫu nhiên =====
+   Mỗi người chơi: { id, name, pin } với pin = null | "blue" | "red".
+   - pin != null: đã cố định vào đội đó, không bị bốc lại.
+   - Sau khi chia: team = "blue" | "red" | null (null = còn ở phòng chờ). */
+var players = [];
+var nextId = 1;
+
+var nameInput  = document.getElementById("nameInput");
+var waitList   = document.getElementById("waitList");
+var blueList   = document.getElementById("blueList");
+var redList    = document.getElementById("redList");
+var statusLine = document.getElementById("statusLine");
+var resultNote = document.getElementById("resultNote");
+var vsLine     = document.getElementById("vsLine");
+
+function esc(s){
+  return s.replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+function addPlayer(name){
+  name = (name || "").trim();
+  if(!name) return false;
+  var dup = players.some(function(p){ return p.name.toLowerCase() === name.toLowerCase(); });
+  if(dup){ resultNote.textContent = "Tên \"" + name + "\" đã có trong danh sách rồi."; return false; }
+  players.push({ id: nextId++, name: name, pin: null, team: null });
+  return true;
+}
+
+function removePlayer(id){
+  players = players.filter(function(p){ return p.id !== id; });
+  render();
+}
+
+function pinPlayer(id, side){
+  var p = players.find(function(x){ return x.id === id; });
+  if(!p) return;
+  if(p.pin === side){ p.pin = null; p.team = null; render(); return; } /* bấm lại để bỏ cố định */
+  var pinnedCount = players.filter(function(x){ return x.pin === side; }).length;
+  if(pinnedCount >= 5){
+    resultNote.textContent = "Đội " + (side === "blue" ? "Xanh" : "Đỏ") + " đã cố định đủ 5 người.";
+    return;
+  }
+  p.pin = side;
+  p.team = side;
+  render();
+}
+
+function shuffle(arr){
+  for(var i = arr.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+
+/* Chia đội: giữ nguyên người đã cố định, bốc ngẫu nhiên người còn lại
+   lấp đầy hai đội cho đủ 5 vs 5. Người thừa (hơn 10) ở lại phòng chờ. */
+function splitTeams(){
+  var bluePinned = players.filter(function(p){ return p.pin === "blue"; });
+  var redPinned  = players.filter(function(p){ return p.pin === "red"; });
+  var free = shuffle(players.filter(function(p){ return !p.pin; }).slice());
+
+  players.forEach(function(p){ if(!p.pin) p.team = null; });
+
+  var needBlue = 5 - bluePinned.length;
+  var needRed  = 5 - redPinned.length;
+  var i = 0;
+  while(needBlue > 0 && i < free.length){ free[i++].team = "blue"; needBlue--; }
+  while(needRed  > 0 && i < free.length){ free[i++].team = "red";  needRed--; }
+
+  var blue = players.filter(function(p){ return p.team === "blue"; }).length;
+  var red  = players.filter(function(p){ return p.team === "red"; }).length;
+  if(blue === 5 && red === 5){
+    var waiting = players.length - 10;
+    resultNote.textContent = "Đã chia xong 5 vs 5. Chúc hai đội quẩy vui trên cầu băng!"
+      + (waiting > 0 ? " (" + waiting + " người còn ở phòng chờ làm dự bị.)" : "");
+  } else {
+    resultNote.textContent = "Chưa đủ người cho 5 vs 5 (Xanh " + blue + "/5 · Đỏ " + red
+      + "/5). Thêm người vào phòng chờ rồi chia lại nhé.";
+  }
+  render();
+}
+
+function slotHTML(p){
+  var pinTag = p.pin ? '<span class="pin">Cố định ' + (p.pin === "blue" ? "Xanh" : "Đỏ") + "</span>" : "";
+  return '<div class="slot"><span class="pname">' + esc(p.name) + "</span>" + pinTag
+    + '<span class="acts">'
+    + '<button class="icon-btn to-blue" title="Cố định vào đội Xanh" onclick="pinPlayer(' + p.id + ',\'blue\')">X</button>'
+    + '<button class="icon-btn to-red" title="Cố định vào đội Đỏ" onclick="pinPlayer(' + p.id + ',\'red\')">Đ</button>'
+    + '<button class="icon-btn del" title="Xóa khỏi danh sách" onclick="removePlayer(' + p.id + ')">✕</button>'
+    + "</span></div>";
+}
+
+function renderColumn(el, list, emptyText){
+  var html = list.map(slotHTML).join("");
+  for(var i = list.length; i < 5; i++){
+    html += '<div class="slot empty">' + emptyText + " " + (i + 1) + "</div>";
+  }
+  el.innerHTML = html;
+}
+
+function render(){
+  var blue = players.filter(function(p){ return p.team === "blue"; });
+  var red  = players.filter(function(p){ return p.team === "red"; });
+  var wait = players.filter(function(p){ return !p.team; });
+
+  renderColumn(blueList, blue, "Chỗ trống");
+  renderColumn(redList, red, "Chỗ trống");
+  waitList.innerHTML = wait.length
+    ? wait.map(slotHTML).join("")
+    : '<div class="slot empty">Phòng chờ trống — nhập tên ở trên để thêm người</div>';
+
+  document.getElementById("blueCount").textContent = blue.length + "/5 người";
+  document.getElementById("redCount").textContent  = red.length + "/5 người";
+  document.getElementById("waitCount").textContent = wait.length + " người đang chờ";
+
+  var total = players.length;
+  statusLine.innerHTML = "Tổng cộng <b>" + total + "</b> người · cần <b>10</b> người cho một trận 5vs5"
+    + (total < 10 ? " · còn thiếu <b>" + (10 - total) + "</b> người"
+       : total > 10 ? " · thừa <b>" + (total - 10) + "</b> người sẽ ở phòng chờ dự bị"
+       : " · đủ người, bấm chia đội thôi!");
+  vsLine.hidden = !(blue.length === 5 && red.length === 5);
+}
+
+document.getElementById("addForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  if(addPlayer(nameInput.value)){
+    nameInput.value = "";
+    resultNote.textContent = "";
+    render();
+  }
+  nameInput.focus();
+});
+
+document.getElementById("splitBtn").addEventListener("click", splitTeams);
+document.getElementById("shuffleBtn").addEventListener("click", splitTeams);
+
+document.getElementById("sampleBtn").addEventListener("click", function(){
+  for(var i = 1; i <= 10; i++) addPlayer("Người chơi mẫu " + i);
+  resultNote.textContent = "Đã điền 10 tên mẫu (chỉ để thử tính năng chia đội).";
+  render();
+});
+
+document.getElementById("clearBtn").addEventListener("click", function(){
+  players = [];
+  resultNote.textContent = "";
+  render();
+});
+
+render();
+</script>
+</body>
+</html>

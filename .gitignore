@@ -1,0 +1,25 @@
+# Bí mật & cấu hình cục bộ — không bao giờ commit token thật
+.env
+.env.*
+!.env.example
+*.token
+secrets/
+
+# Python (bot Discord)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Dữ liệu chạy cục bộ của bot
+*.db
+*.sqlite3
+data/
+
+# Hệ điều hành & trình soạn thảo
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
