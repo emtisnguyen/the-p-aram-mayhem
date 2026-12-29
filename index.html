@@ -28,6 +28,7 @@ main,footer{position:relative}
 [data-tip]{position:relative}
 [data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);z-index:80;width:max-content;max-width:240px;padding:8px 11px;border:1px solid var(--gold);border-radius:8px;background:rgba(7,13,24,.96);color:var(--text);font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;line-height:1.4;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.55);pointer-events:none}
 .lol-icon{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);object-fit:cover;transition:.15s;vertical-align:middle}
+.sec-icon{width:38px;height:38px;border-radius:10px}
 .lol-icon:hover{border-color:var(--gold);transform:scale(1.12);box-shadow:0 0 0 2px rgba(240,199,94,.35),0 6px 18px rgba(0,0,0,.5)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
@@ -70,7 +71,7 @@ section{padding:64px 0 8px}
 .sec-desc{color:var(--muted);max-width:820px;margin-bottom:26px}
 .grid{display:grid;gap:18px}
 .grid-3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-.card{background:linear-gradient(180deg,rgba(19,38,63,.92),rgba(16,31,54,.92));border:1px solid var(--line);border-radius:var(--radius);padding:22px;transition:.15s}
+.card{background:linear-gradient(180deg,color-mix(in srgb,var(--card2) 92%,transparent),color-mix(in srgb,var(--card) 92%,transparent));border:1px solid var(--line);border-radius:var(--radius);padding:22px;transition:.15s}
 .card:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 0 0 2px rgba(240,199,94,.25),0 14px 30px rgba(0,0,0,.45)}
 .card h3{font-size:19px;margin-bottom:8px}
 .card p{color:var(--muted);font-size:15px}
@@ -78,9 +79,9 @@ section{padding:64px 0 8px}
 .milestone .num{flex:0 0 auto;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:22px;font-weight:800;background:rgba(56,182,232,.15);color:var(--ice);border:1px solid var(--ice2)}
 .milestone.gold .num{background:rgba(240,199,94,.14);color:var(--gold);border-color:var(--gold)}
 
-.empty-note{border:1px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;color:var(--muted);background:rgba(16,31,54,.5)}
+.empty-note{border:1px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;color:var(--muted);background:color-mix(in srgb,var(--card) 50%,transparent)}
 .sample-badge{display:inline-block;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:2px 10px;margin-bottom:10px}
-table{width:100%;border-collapse:collapse;background:rgba(16,31,54,.92);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+table{width:100%;border-collapse:collapse;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
 th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line);font-size:15px}
 th{background:var(--card2);color:var(--muted);font-size:13px;letter-spacing:1px;text-transform:uppercase}
 tr:last-child td{border-bottom:none}
@@ -91,7 +92,7 @@ td.rank{font-weight:800;color:var(--gold);width:56px}
 .card:hover .champ-mini img{border-color:var(--gold);transform:scale(1.1)}
 
 /* chia đội */
-.custom-box{background:linear-gradient(180deg,rgba(19,38,63,.94),rgba(16,31,54,.94));border:1px solid var(--line);border-radius:20px;padding:26px}
+.custom-box{background:linear-gradient(180deg,color-mix(in srgb,var(--card2) 94%,transparent),color-mix(in srgb,var(--card) 94%,transparent));border:1px solid var(--line);border-radius:20px;padding:26px}
 .add-row{display:flex;gap:10px;flex-wrap:wrap}
 .add-row input[type=text]{flex:1;min-width:220px;padding:13px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:16px}
 .add-row input[type=text]:focus{outline:2px solid var(--ice2)}
@@ -157,9 +158,8 @@ footer .wrap{display:grid;gap:10px}
   <div class="wrap hero-inner">
     <span class="eyebrow">ARAM · Howling Abyss</span>
     <h1>The P-ARAM <span class="ice">Mayhem</span></h1>
-    <p class="lead">Chỗ anh em tụ lại quẩy ARAM. Chơi cùng đội là được track tự động:
-      5 game thành thành viên, 25 game mở full stats — winrate, KDA, tướng tủ,
-      lịch sử trận, xem cả trên web lẫn Discord.</p>
+    <p class="lead">Chỗ anh em tụ lại quẩy ARAM — ai đang trên cầu, ai đang cháy máy
+      gánh team, tối nay ai bị réo vào custom — ngó một cái là biết hết.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#custom" data-tip="Vào phòng chờ, ghim người rồi chia hai đội">Custom</a>
       <a class="btn" href="#co-che">Xem cơ chế thành viên</a>
@@ -177,7 +177,7 @@ footer .wrap{display:grid;gap:10px}
 
 <main class="wrap">
   <section id="co-che">
-    <div class="sec-head"><span class="tag">Cơ chế</span><h2>Chơi cùng nhau là thành thành viên</h2></div>
+    <div class="sec-head"><span class="tag">Cơ chế</span><h2><img class="lol-icon sec-icon" src="https://esportsbetting.com/wp-content/uploads/2022/11/Howling-Abyss-e1668593282103-1024x576.jpg" alt="Bản đồ Howling Abyss" data-tip="Giao tranh trên bản đồ Howling Abyss"> Chơi cùng nhau là thành thành viên</h2></div>
     <p class="sec-desc">Không cần đăng ký gì hết. Cứ vào chơi cùng đội là hệ thống tự track,
       hồ sơ mở dần theo số game.</p>
     <div class="grid grid-3">
@@ -198,7 +198,7 @@ footer .wrap{display:grid;gap:10px}
         </div>
       </div>
       <div class="card milestone">
-        <div class="num"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3157.png" alt="Đồng Hồ Cát Zhonya" data-tip="Đồng Hồ Cát Zhonya — câu giờ chờ hồi chiêu, giống gõ !profile chờ bot trả thẻ"></div>
+        <div class="num"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Seraphine.png" alt="Seraphine" data-tip="Discord — Seraphine, gõ !profile là bot trả thẻ hồ sơ"></div>
         <div>
           <h3>Lệnh profile trên Discord</h3>
           <p>Gõ <b>!profile</b> trong Discord là bot trả thẻ hồ sơ:
@@ -208,7 +208,7 @@ footer .wrap{display:grid;gap:10px}
     </div>
   </section>
   <section id="thanh-vien">
-    <div class="sec-head"><span class="tag">Danh bạ</span><h2>Thành viên</h2></div>
+    <div class="sec-head"><span class="tag">Danh bạ</span><h2><img class="lol-icon sec-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3165.png" alt="Quỷ Thư Morello" data-tip="Danh bạ — Quỷ Thư Morello"> Thành viên</h2></div>
     <p class="sec-desc">Đủ 5 game là tự có tên ở đây. Bản tĩnh này chưa nối dữ liệu thật
       nên mấy thẻ dưới chỉ là mẫu để xem giao diện thôi.</p>
     <div class="grid grid-3">
@@ -230,7 +230,7 @@ footer .wrap{display:grid;gap:10px}
     </div>
   </section>
   <section id="xep-hang">
-    <div class="sec-head"><span class="tag">Bảng xếp hạng</span><h2>Top cầu băng</h2></div>
+    <div class="sec-head"><span class="tag">Bảng xếp hạng</span><h2><img class="lol-icon sec-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/2065.png" alt="Vương Miện Shurelya" data-tip="Phong độ — Vương Miện Shurelya"> Top cầu băng</h2></div>
     <p class="sec-desc">Xếp theo winrate với KDA, tính cho người đã mở stats (≥ 25 game).
       Chưa có số thật nên bảng đang để trống.</p>
     <table>
@@ -245,7 +245,7 @@ footer .wrap{display:grid;gap:10px}
     </table>
   </section>
   <section id="custom">
-    <div class="sec-head"><h2>Custom</h2></div>
+    <div class="sec-head"><h2><img class="lol-icon sec-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Blitzcrank.png" alt="Blitzcrank" data-tip="Custom — Blitzcrank kéo ai vào đội nào"> Custom</h2></div>
     <p class="sec-desc">Nhập tên vào phòng chờ, muốn ghim ai vào Xanh/Đỏ trước thì ghim,
       còn lại bấm chia đội cho nó bốc ngẫu nhiên đủ 5 vs 5.</p>
 
@@ -302,12 +302,26 @@ footer .wrap{display:grid;gap:10px}
 <script>
 // nền cuộn qua 3 map: Howling Abyss -> Butcher's Bridge -> Koeshin's Crossing
 const mapLayers = document.querySelectorAll('.map-bg div')
+// tông màu theo map: xanh băng / vàng đồng + xanh biển Bilgewater / hồng tím Koeshin
+const TONG = [
+  { '--ice':[127,212,255], '--ice2':[56,182,232], '--line':[35,64,95],
+    '--card':[16,31,54], '--card2':[19,38,63], '--bg2':[11,22,38], '--muted':[157,180,204] },
+  { '--ice':[232,179,75], '--ice2':[31,138,140], '--line':[84,64,34],
+    '--card':[24,36,38], '--card2':[34,44,40], '--bg2':[14,28,30], '--muted':[196,186,152] },
+  { '--ice':[255,158,203], '--ice2':[176,110,232], '--line':[84,44,92],
+    '--card':[38,22,50], '--card2':[50,28,62], '--bg2':[28,16,40], '--muted':[206,178,216] },
+]
 let ticking = false
 function veNen() {
   ticking = false
   const max = document.documentElement.scrollHeight - innerHeight
   const t = max > 0 ? Math.min(2, Math.max(0, scrollY / max * 2)) : 0
   mapLayers.forEach((el, i) => el.style.opacity = Math.max(0, 1 - Math.abs(t - i)))
+  const a = TONG[Math.floor(t)], b = TONG[Math.min(2, Math.floor(t) + 1)], f = t - Math.floor(t)
+  for (const k in a) {
+    const c = a[k].map((v, i) => Math.round(v + (b[k][i] - v) * f))
+    document.documentElement.style.setProperty(k, `rgb(${c.join(',')})`)
+  }
 }
 addEventListener('scroll', () => {
   if (!ticking) { ticking = true; requestAnimationFrame(veNen) }
