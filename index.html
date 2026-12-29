@@ -116,6 +116,8 @@ td.rank{font-weight:800;color:var(--gold);width:56px}
 .icon-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--text);cursor:pointer;font-size:14px;line-height:1}
 .icon-btn:hover{border-color:var(--gold);transform:scale(1.1);box-shadow:0 0 0 2px rgba(240,199,94,.3)}
 .icon-btn.to-blue{color:#8fcdf7}.icon-btn.to-red{color:#ff9dab}.icon-btn.del{color:#ff93a3}
+.music-row{display:flex;justify-content:flex-end;margin-bottom:12px}
+#musicPlayer{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
 .vs{text-align:center;font-weight:900;font-size:22px;color:var(--gold);letter-spacing:2px;margin:14px 0 4px}
 .result-note{text-align:center;color:var(--green);font-weight:700;min-height:24px;margin-top:12px}
 .hint{color:var(--muted);font-size:14px;margin-top:14px}
@@ -250,6 +252,10 @@ footer .wrap{display:grid;gap:10px}
       còn lại bấm chia đội cho nó bốc ngẫu nhiên đủ 5 vs 5.</p>
 
     <div class="custom-box">
+      <div class="music-row">
+        <button class="btn btn-sm" id="musicToggle" type="button" aria-pressed="true" data-tip="Bật/tắt nhạc nền chọn tướng khi ở mục Custom">Âm thanh: Bật</button>
+      </div>
+      <div id="musicPlayer" aria-hidden="true"></div>
       <form class="add-row" id="addForm">
         <input type="text" id="nameInput" placeholder="Nhập tên người chơi rồi nhấn Enter…" maxlength="40" autocomplete="off">
         <button class="btn btn-primary" type="submit">Thêm vào phòng chờ</button>
@@ -460,6 +466,57 @@ $('sampleBtn').onclick = () => {
 $('clearBtn').onclick = () => { players = []; note.textContent = ''; ve() }
 
 ve()
+
+// nhạc chọn tướng ARAM: vào mục Custom là nổi lên, rời mục là dừng
+// trình phát ẩn hẳn, chỉ còn nút bật/tắt âm thanh nhỏ ở góc hộp Custom
+let musicPlayer = null, musicReady = false
+let soundOn = true, inCustom = false
+
+function phatNhac() {
+  if (soundOn && musicReady) musicPlayer.playVideo()
+}
+function dungNhac() {
+  if (musicReady) musicPlayer.pauseVideo()
+}
+
+window.onYouTubeIframeAPIReady = () => {
+  musicPlayer = new YT.Player('musicPlayer', {
+    width: 1, height: 1,
+    videoId: '5TTUxZmobAQ', // Howling Abyss - Champion Select, kênh League Of Legends - Topic
+    playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: '5TTUxZmobAQ',
+                  rel: 0, playsinline: 1, disablekb: 1 },
+    events: {
+      onReady: () => { musicReady = true; if (inCustom) phatNhac() },
+      onStateChange: e => { // hết bài thì quay lại từ đầu cho chắc
+        if (e.data === YT.PlayerState.ENDED && inCustom) phatNhac()
+      },
+    },
+  })
+}
+const ytScript = document.createElement('script')
+ytScript.src = 'https://www.youtube.com/iframe_api'
+document.head.appendChild(ytScript)
+
+// mục Custom lọt vào khoảng giữa màn hình thì coi như đang ở trong mục
+new IntersectionObserver(entries => {
+  inCustom = entries[0].isIntersecting
+  if (inCustom) phatNhac(); else dungNhac()
+}, { rootMargin: '-30% 0px -55% 0px' }).observe($('custom'))
+
+// bấm menu Custom là có thao tác của người dùng nên phát luôn cho khỏi bị chặn autoplay
+document.querySelectorAll('a[href="#custom"]').forEach(a =>
+  a.addEventListener('click', () => { inCustom = true; phatNhac() }))
+
+// cuộn tới mà trình duyệt chặn phát tiếng thì chạm/gõ phím lần đầu là nhạc lên
+;['pointerdown', 'keydown'].forEach(ev =>
+  addEventListener(ev, () => { if (inCustom) phatNhac() }, { passive: true }))
+
+$('musicToggle').onclick = () => {
+  soundOn = !soundOn
+  $('musicToggle').textContent = soundOn ? 'Âm thanh: Bật' : 'Âm thanh: Tắt'
+  $('musicToggle').setAttribute('aria-pressed', soundOn)
+  if (soundOn && inCustom) phatNhac(); else dungNhac()
+}
 </script>
 </body>
 </html>
