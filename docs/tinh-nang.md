@@ -1,62 +1,40 @@
-# Tính năng hiện có — The P-ARAM Mayhem
+# Tính năng hiện có
 
-Tài liệu này liệt kê những gì dự án hiện có. Phần chạy trực tiếp của cộng đồng
-là một web space; repo này chứa bản trang tĩnh tái hiện trang chủ, khung bot
-Discord và tài liệu mô tả để đưa toàn bộ dự án lên GitHub.
+Ghi lại cho khỏi quên dự án đang có gì. Bản chạy thật của nhóm là web space
+riêng; repo này giữ bản tĩnh, code bot với tài liệu.
 
-## 1. Trang cộng đồng (web space chạy trực tiếp)
+## Trang cộng đồng
 
-- Trang chủ cộng đồng ARAM với hero cầu băng, giới thiệu nhóm.
-- Mục thành viên (danh bạ) và bảng xếp hạng theo tỉ lệ thắng / KDA.
-- Custom 5vs5: nhập tên, phòng chờ, cố định người vào đội Xanh/Đỏ, chia đội 5vs5.
-- Thẻ profile thành viên: tỉ lệ thắng, KDA, K/D/A trung bình, tướng tủ,
-  dãy trận gần nhất, trang bị đã lên trong lịch sử trận (hiển thị kèm chỉ số khi di chuột).
-- Ảnh tướng và icon thật từ Data Dragon / wiki của Riot — không dùng ảnh AI.
+- Hero cầu băng, giới thiệu nhóm, danh bạ thành viên, bảng xếp hạng theo
+  winrate/KDA.
+- Custom 5vs5: nhập tên, phòng chờ, ghim người vào đội Xanh/Đỏ, chia ngẫu
+  nhiên đủ 5 vs 5 (đã ghim thì không bị bốc lại), chia lại/xóa hết được.
+- Thẻ profile: winrate, KDA, K/D/A trung bình, tướng tủ, mấy trận gần nhất,
+  đồ đã lên trong lịch sử trận (di chuột xem chỉ số).
+- Ảnh tướng/icon thật từ Data Dragon của Riot, không xài ảnh AI.
 
-## 2. Cơ chế track & mốc thành viên
+## Track & mốc thành viên
 
-Chi tiết ở [`co-che-track.md`](co-che-track.md). Tóm tắt:
+Chi tiết ở [co-che-track.md](co-che-track.md), tóm lại: chơi cùng đội là
+được track, 5 game vào danh bạ, 25 game mở full stats, bot Discord báo mốc
+và trả thẻ khi gõ `!profile`.
 
-1. Người chơi tham gia trận ARAM cùng đội trong server Discord.
-2. Hệ thống tự ghi track từng game: người chơi, thắng/thua, tướng, KDA, trang bị đã lên.
-3. Đủ **5 game**: tự thêm vào danh bạ thành viên, bot Discord nhắn thông báo.
-4. Đủ **25 game** (thêm 20 game): mở stats đầy đủ trên hồ sơ, bot Discord nhắn thông báo.
-5. Lệnh profile trên Discord trả thẻ gồm tỉ lệ thắng, KDA, K/D/A trung bình,
-   tướng tủ và dãy trận gần nhất.
+Phần nối Discord cần webhook (bot gửi thông báo/thẻ profile vào kênh đội),
+bot token nếu muốn gõ lệnh trực tiếp, và Riot ID của từng người để đối chiếu
+lịch sử đấu. Mấy cái này chưa có thật nên track tự động đầu-cuối chưa test
+được, đừng tưởng nó chạy rồi nhé.
 
-Liên kết Discord gồm webhook (bot gửi thông báo và thẻ profile vào kênh của đội),
-bot token riêng tùy chọn (gõ lệnh trực tiếp trong kênh), và Riot ID gắn một lần
-cho mỗi thành viên để đối chiếu lịch sử đấu. Webhook/Riot ID thật chưa được cung
-cấp nên phần nhắn tin/track qua Discord chưa kiểm chứng đầu-cuối.
+## Trong repo này
 
-## 3. Bản trang tĩnh trong repo này (`index.html`)
+- `index.html`: bản tĩnh 1 file, mở bằng trình duyệt là xem được. Chia đội
+  5vs5 chạy thật; thành viên/xếp hạng/profile là mẫu trống vì chưa nối dữ
+  liệu, không bịa tên hay số liệu.
+- `bot/discord_bot.py`: bot discord.py, `!profile` trả embed hồ sơ, thông
+  báo mốc 5/25, `!track` để admin track tay test mốc. Token đọc từ
+  `DISCORD_TOKEN`, dữ liệu để trong RAM nên khởi động lại là trống.
 
-Bản HTML/CSS/JS thuần trong một file, mở trực tiếp bằng trình duyệt, tái hiện
-trang chủ với thiết kế gốc riêng:
+## Chưa làm
 
-- Hero cầu băng ARAM với ảnh tướng thật từ Data Dragon CDN.
-- Mục cơ chế 5/25 game, mục thành viên và bảng xếp hạng — để trống/mẫu ghi rõ
-  là mẫu vì bản tĩnh chưa nối dữ liệu thật, không bịa dữ liệu thành viên.
-- Custom 5vs5 hoạt động thật bằng JS: nhập tên vào phòng chờ, cố định đội
-  Xanh/Đỏ (người đã cố định không bị bốc lại), chia ngẫu nhiên đủ 5vs5,
-  chia lại, xóa hết, điền 10 tên mẫu để thử.
-- Thẻ profile mẫu trống.
-
-## 4. Bot Discord trong repo này (`bot/discord_bot.py`)
-
-Khung bot viết bằng discord.py:
-
-- Lệnh `!profile [tên]` trả thẻ embed: tỉ lệ thắng, KDA, K/D/A trung bình,
-  tướng tủ (kèm icon Data Dragon), dãy trận gần nhất, trạng thái mốc.
-- Thông báo mốc 5 game (thêm thành viên) và 25 game (mở stats) bằng embed.
-- Lệnh khung `!track` (quản trị) để thử cơ chế mốc; bản thật sẽ tự ghi track
-  từ lịch sử đấu khi nối dữ liệu.
-- Đọc token từ biến môi trường `DISCORD_TOKEN`, kênh thông báo tùy chọn qua
-  `DISCORD_CHANNEL_ID`. Code không chứa token thật; dữ liệu hiện để trong bộ
-  nhớ và rỗng khi khởi động, sẵn sàng thay bằng DB / Riot API.
-
-## 5. Chưa làm / chờ dữ liệu thật
-
-- Nối dữ liệu thành viên thật vào trang tĩnh và bot (DB / Riot API).
-- Webhook Discord và Riot ID của thành viên để track tự động đầu-cuối.
-- Kiểm chứng bot chạy thật trong server Discord của đội.
+- Nối dữ liệu thật (DB/Riot API) cho trang tĩnh và bot.
+- Webhook + Riot ID thật để track tự động.
+- Test bot chạy thật trong server của đội.

@@ -19,7 +19,7 @@ a{color:var(--ice);text-decoration:none}
 img{max-width:100%;display:block}
 .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
 
-/* ===== Thanh điều hướng ===== */
+/* thanh trên cùng */
 nav{position:sticky;top:0;z-index:50;background:rgba(7,13,24,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;align-items:center;gap:22px;height:60px}
 .logo{font-weight:800;letter-spacing:.5px;font-size:18px;color:var(--text)}
@@ -28,7 +28,6 @@ nav .links{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
 nav .links a{color:var(--muted);font-size:15px}
 nav .links a:hover{color:var(--ice)}
 
-/* ===== Hero cầu băng ===== */
 .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
 .hero-bg{position:absolute;inset:0;background:url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ashe_0.jpg") center 30%/cover no-repeat;filter:saturate(1.05)}
 .hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,13,24,.55),rgba(7,13,24,.78) 65%,var(--bg))}
@@ -50,7 +49,6 @@ nav .links a:hover{color:var(--ice)}
 .hero-champs img{width:86px;height:150px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .hero-champs figcaption{font-size:12px;color:var(--muted);margin-top:5px}
 
-/* ===== Mục chung ===== */
 section{padding:64px 0 8px}
 .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px;flex-wrap:wrap}
 .sec-head h2{font-size:30px}
@@ -65,7 +63,6 @@ section{padding:64px 0 8px}
 .milestone .num{flex:0 0 auto;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:22px;font-weight:800;background:rgba(56,182,232,.15);color:var(--ice);border:1px solid var(--ice2)}
 .milestone.gold .num{background:rgba(240,199,94,.14);color:var(--gold);border-color:var(--gold)}
 
-/* ===== Thành viên / bảng xếp hạng ===== */
 .empty-note{border:1px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;color:var(--muted);background:rgba(16,31,54,.5)}
 .sample-badge{display:inline-block;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:2px 10px;margin-bottom:10px}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
@@ -77,7 +74,7 @@ td.rank{font-weight:800;color:var(--gold);width:56px}
 .champ-mini{display:inline-flex;align-items:center;gap:8px}
 .champ-mini img{width:30px;height:30px;border-radius:7px;border:1px solid var(--line)}
 
-/* ===== Custom 5vs5 ===== */
+/* chia đội */
 .custom-box{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:26px}
 .add-row{display:flex;gap:10px;flex-wrap:wrap}
 .add-row input[type=text]{flex:1;min-width:220px;padding:13px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:16px}
@@ -106,7 +103,6 @@ td.rank{font-weight:800;color:var(--gold);width:56px}
 .result-note{text-align:center;color:var(--green);font-weight:700;min-height:24px;margin-top:12px}
 .hint{color:var(--muted);font-size:14px;margin-top:14px}
 
-/* ===== Thẻ profile ===== */
 .profile-card{max-width:520px;margin:0 auto;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .profile-banner{height:170px;background:url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Lux_0.jpg") center 25%/cover no-repeat;position:relative}
 .profile-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent,rgba(16,31,54,.95))}
@@ -144,9 +140,9 @@ footer .wrap{display:grid;gap:10px}
   <div class="wrap hero-inner">
     <span class="eyebrow">Cầu băng · ARAM · Cộng đồng</span>
     <h1>The P-ARAM <span class="ice">Mayhem</span></h1>
-    <p class="lead">Nơi anh em tụ họp quẩy ARAM: chơi cùng đội là được ghi track tự động,
-      đủ 5 game thành thành viên, đủ 25 game mở stats đầy đủ — tỉ lệ thắng, KDA,
-      tướng tủ và lịch sử trận đều hiện trên hồ sơ và thẻ profile Discord.</p>
+    <p class="lead">Chỗ anh em tụ lại quẩy ARAM. Chơi cùng đội là được track tự động:
+      5 game thành thành viên, 25 game mở full stats — winrate, KDA, tướng tủ,
+      lịch sử trận, xem cả trên web lẫn Discord.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#custom">Chia đội Custom 5vs5</a>
       <a class="btn" href="#co-che">Xem cơ chế thành viên</a>
@@ -163,45 +159,41 @@ footer .wrap{display:grid;gap:10px}
 </header>
 
 <main class="wrap">
-
-  <!-- ===== Cơ chế 5 / 25 game ===== -->
   <section id="co-che">
     <div class="sec-head"><span class="tag">Cơ chế</span><h2>Chơi cùng nhau là thành thành viên</h2></div>
-    <p class="sec-desc">Không cần đăng ký rườm rà. Hệ thống tự ghi track mỗi trận ARAM chơi cùng đội
-      trong server Discord của nhóm, rồi mở dần hồ sơ theo số game đã chơi.</p>
+    <p class="sec-desc">Không cần đăng ký gì hết. Cứ vào chơi cùng đội là hệ thống tự track,
+      hồ sơ mở dần theo số game.</p>
     <div class="grid grid-3">
       <div class="card milestone">
         <div class="num">5</div>
         <div>
           <h3>Đủ 5 game — vào danh bạ</h3>
-          <p>Chơi đủ 5 game cùng đội, người chơi tự động được thêm vào danh bạ thành viên
-             và bot Discord nhắn thông báo chào mừng trong kênh của đội.</p>
+          <p>Đủ 5 game cùng đội là tự vào danh bạ thành viên, bot Discord
+             nhắn một câu chào mừng trong kênh.</p>
         </div>
       </div>
       <div class="card milestone gold">
         <div class="num">25</div>
         <div>
           <h3>Đủ 25 game — mở stats</h3>
-          <p>Thêm 20 game nữa (tổng 25), hồ sơ mở stats đầy đủ: tỉ lệ thắng, KDA,
-             tướng tủ, trang bị hay lên và dãy trận gần nhất. Bot cũng báo mốc này.</p>
+          <p>Thêm 20 game nữa là mở full stats: winrate, KDA, tướng tủ,
+             đồ hay lên, mấy trận gần nhất. Bot cũng báo mốc này luôn.</p>
         </div>
       </div>
       <div class="card milestone">
         <div class="num">!</div>
         <div>
           <h3>Lệnh profile trên Discord</h3>
-          <p>Gõ lệnh profile trong kênh Discord để nhận thẻ hồ sơ: tỉ lệ thắng, KDA,
-             K/D/A trung bình, tướng tủ và kết quả các trận gần nhất.</p>
+          <p>Gõ <b>!profile</b> trong Discord là bot trả thẻ hồ sơ:
+             winrate, KDA, tướng tủ, kết quả mấy trận gần nhất.</p>
         </div>
       </div>
     </div>
   </section>
-
-  <!-- ===== Thành viên ===== -->
   <section id="thanh-vien">
     <div class="sec-head"><span class="tag">Danh bạ</span><h2>Thành viên</h2></div>
-    <p class="sec-desc">Thành viên được thêm tự động khi đủ 5 game chơi cùng đội.
-      Bản trang tĩnh này chưa nối dữ liệu thật nên danh sách để trống — các thẻ dưới đây chỉ là mẫu giao diện.</p>
+    <p class="sec-desc">Đủ 5 game là tự có tên ở đây. Bản tĩnh này chưa nối dữ liệu thật
+      nên mấy thẻ dưới chỉ là mẫu để xem giao diện thôi.</p>
     <div class="grid grid-3">
       <div class="card">
         <span class="sample-badge">Thẻ mẫu</span>
@@ -220,12 +212,10 @@ footer .wrap{display:grid;gap:10px}
       </div>
     </div>
   </section>
-
-  <!-- ===== Bảng xếp hạng ===== -->
   <section id="xep-hang">
     <div class="sec-head"><span class="tag">Bảng xếp hạng</span><h2>Top cầu băng</h2></div>
-    <p class="sec-desc">Xếp hạng theo tỉ lệ thắng và KDA của các thành viên đã mở stats (≥ 25 game).
-      Chưa có dữ liệu thật trong bản tĩnh — bảng dưới là khung mẫu trống.</p>
+    <p class="sec-desc">Xếp theo winrate với KDA, tính cho người đã mở stats (≥ 25 game).
+      Chưa có số thật nên bảng đang để trống.</p>
     <table>
       <thead>
         <tr><th>#</th><th>Thành viên</th><th>Tướng tủ</th><th>Game</th><th>Tỉ lệ thắng</th><th>KDA</th></tr>
@@ -237,12 +227,10 @@ footer .wrap{display:grid;gap:10px}
       </tbody>
     </table>
   </section>
-
-  <!-- ===== Custom 5vs5 ===== -->
   <section id="custom">
     <div class="sec-head"><span class="tag">Custom</span><h2>Chia đội 5vs5</h2></div>
-    <p class="sec-desc">Nhập tên người chơi vào phòng chờ, có thể cố định một người vào đội Xanh hoặc đội Đỏ
-      trước, rồi bấm chia đội để hệ thống bốc ngẫu nhiên phần còn lại cho đủ 5 vs 5.</p>
+    <p class="sec-desc">Nhập tên vào phòng chờ, muốn ghim ai vào Xanh/Đỏ trước thì ghim,
+      còn lại bấm chia đội cho nó bốc ngẫu nhiên đủ 5 vs 5.</p>
 
     <div class="custom-box">
       <form class="add-row" id="addForm">
@@ -269,8 +257,8 @@ footer .wrap{display:grid;gap:10px}
           <h3>⏳ Phòng chờ</h3>
           <p class="count" id="waitCount"></p>
           <div id="waitList"></div>
-          <p class="hint">Nút <b>X</b> cố định vào đội Xanh, nút <b>Đ</b> cố định vào đội Đỏ,
-             nút <b>✕</b> xóa khỏi danh sách. Người đã cố định sẽ không bị bốc lại khi chia đội.</p>
+          <p class="hint"><b>X</b> ghim vào Xanh, <b>Đ</b> ghim vào Đỏ, <b>✕</b> xóa.
+             Đã ghim thì chia đội không bốc lại nữa. Bấm lại nút ghim để bỏ ghim.</p>
         </div>
         <div class="team-col red">
           <h3>🔴 Đội Đỏ</h3>
@@ -283,12 +271,10 @@ footer .wrap{display:grid;gap:10px}
       <p class="result-note" id="resultNote"></p>
     </div>
   </section>
-
-  <!-- ===== Thẻ profile mẫu ===== -->
   <section id="profile">
     <div class="sec-head"><span class="tag">Profile</span><h2>Thẻ hồ sơ thành viên</h2></div>
-    <p class="sec-desc">Thẻ mẫu trống — khi thành viên đủ 25 game, các chỉ số thật sẽ hiện ở đây
-      và trong thẻ profile mà bot Discord trả về.</p>
+    <p class="sec-desc">Thẻ mẫu trống. Đủ 25 game thì số thật hiện ở đây,
+      với cả trong thẻ bot Discord trả về.</p>
     <div class="profile-card">
       <div class="profile-banner" role="img" aria-label="Ảnh tướng Lux (Data Dragon)"></div>
       <div class="profile-body">
@@ -312,167 +298,144 @@ footer .wrap{display:grid;gap:10px}
 
 <footer>
   <div class="wrap">
-    <p><strong style="color:var(--text)">The P-ARAM Mayhem</strong> — trang cộng đồng ARAM phi thương mại do nhóm tự làm.</p>
-    <p>Ảnh tướng và icon lấy từ Data Dragon CDN của Riot Games (ddragon.leagueoflegends.com).
-       Dự án không liên kết, không được Riot Games tài trợ hay xác nhận. Liên Minh Huyền Thoại là thương hiệu của Riot Games, Inc.</p>
-    <p>Code trang tĩnh, bot Discord và tài liệu mô tả nằm trong repo GitHub của dự án.</p>
+    <p><strong style="color:var(--text)">The P-ARAM Mayhem</strong> — trang nhà làm cho nhóm chơi ARAM, phi thương mại.</p>
+    <p>Ảnh tướng lấy từ Data Dragon của Riot. Dự án không liên quan gì tới Riot Games,
+       Liên Minh Huyền Thoại là thương hiệu của Riot Games, Inc.</p>
   </div>
 </footer>
 
 <script>
-"use strict";
-/* ===== Custom 5vs5: phòng chờ + cố định đội + chia ngẫu nhiên =====
-   Mỗi người chơi: { id, name, pin } với pin = null | "blue" | "red".
-   - pin != null: đã cố định vào đội đó, không bị bốc lại.
-   - Sau khi chia: team = "blue" | "red" | null (null = còn ở phòng chờ). */
-var players = [];
-var nextId = 1;
+// chia đội custom 5vs5
+// mỗi người: { id, name, pin, team }  pin/team là 'blue' | 'red' | null
+// pin = ghim cứng vào đội đó, chia lại cũng không đổi
+let players = []
+let nextId = 1
 
-var nameInput  = document.getElementById("nameInput");
-var waitList   = document.getElementById("waitList");
-var blueList   = document.getElementById("blueList");
-var redList    = document.getElementById("redList");
-var statusLine = document.getElementById("statusLine");
-var resultNote = document.getElementById("resultNote");
-var vsLine     = document.getElementById("vsLine");
+const $ = id => document.getElementById(id)
+const input = $('nameInput'), note = $('resultNote')
 
-function esc(s){
-  return s.replace(/[&<>"']/g, function(c){
-    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
-  });
-}
+const esc = s => s.replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 
-function addPlayer(name){
-  name = (name || "").trim();
-  if(!name) return false;
-  var dup = players.some(function(p){ return p.name.toLowerCase() === name.toLowerCase(); });
-  if(dup){ resultNote.textContent = "Tên \"" + name + "\" đã có trong danh sách rồi."; return false; }
-  players.push({ id: nextId++, name: name, pin: null, team: null });
-  return true;
-}
-
-function removePlayer(id){
-  players = players.filter(function(p){ return p.id !== id; });
-  render();
-}
-
-function pinPlayer(id, side){
-  var p = players.find(function(x){ return x.id === id; });
-  if(!p) return;
-  if(p.pin === side){ p.pin = null; p.team = null; render(); return; } /* bấm lại để bỏ cố định */
-  var pinnedCount = players.filter(function(x){ return x.pin === side; }).length;
-  if(pinnedCount >= 5){
-    resultNote.textContent = "Đội " + (side === "blue" ? "Xanh" : "Đỏ") + " đã cố định đủ 5 người.";
-    return;
+function them(name) {
+  name = (name || '').trim()
+  if (!name) return false
+  if (players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+    note.textContent = `"${name}" có trong danh sách rồi.`
+    return false
   }
-  p.pin = side;
-  p.team = side;
-  render();
+  players.push({ id: nextId++, name, pin: null, team: null })
+  return true
 }
 
-function shuffle(arr){
-  for(var i = arr.length - 1; i > 0; i--){
-    var j = Math.floor(Math.random() * (i + 1));
-    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+function ghim(id, side) {
+  const p = players.find(p => p.id === id)
+  if (!p) return
+  if (p.pin === side) { p.pin = p.team = null; return ve() } // bấm lại = bỏ ghim
+  if (players.filter(p => p.pin === side).length >= 5) {
+    note.textContent = `Đội ${side === 'blue' ? 'Xanh' : 'Đỏ'} ghim đủ 5 người rồi.`
+    return
   }
-  return arr;
+  p.pin = p.team = side
+  ve()
 }
 
-/* Chia đội: giữ nguyên người đã cố định, bốc ngẫu nhiên người còn lại
-   lấp đầy hai đội cho đủ 5 vs 5. Người thừa (hơn 10) ở lại phòng chờ. */
-function splitTeams(){
-  var bluePinned = players.filter(function(p){ return p.pin === "blue"; });
-  var redPinned  = players.filter(function(p){ return p.pin === "red"; });
-  var free = shuffle(players.filter(function(p){ return !p.pin; }).slice());
+const xao = a => { // fisher-yates cho nhanh
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
 
-  players.forEach(function(p){ if(!p.pin) p.team = null; });
+function chiaDoi() {
+  const conLai = xao(players.filter(p => !p.pin))
+  let canXanh = 5 - players.filter(p => p.pin === 'blue').length
+  let canDo = 5 - players.filter(p => p.pin === 'red').length
+  conLai.forEach(p => p.team = null)
+  for (const p of conLai) {
+    if (canXanh > 0) { p.team = 'blue'; canXanh-- }
+    else if (canDo > 0) { p.team = 'red'; canDo-- }
+    else break // thừa người thì ở phòng chờ dự bị
+  }
 
-  var needBlue = 5 - bluePinned.length;
-  var needRed  = 5 - redPinned.length;
-  var i = 0;
-  while(needBlue > 0 && i < free.length){ free[i++].team = "blue"; needBlue--; }
-  while(needRed  > 0 && i < free.length){ free[i++].team = "red";  needRed--; }
-
-  var blue = players.filter(function(p){ return p.team === "blue"; }).length;
-  var red  = players.filter(function(p){ return p.team === "red"; }).length;
-  if(blue === 5 && red === 5){
-    var waiting = players.length - 10;
-    resultNote.textContent = "Đã chia xong 5 vs 5. Chúc hai đội quẩy vui trên cầu băng!"
-      + (waiting > 0 ? " (" + waiting + " người còn ở phòng chờ làm dự bị.)" : "");
+  const xanh = players.filter(p => p.team === 'blue').length
+  const do_ = players.filter(p => p.team === 'red').length
+  if (xanh === 5 && do_ === 5) {
+    const du = players.length - 10
+    note.textContent = 'Chia xong 5 vs 5, quẩy thôi!' +
+      (du > 0 ? ` (${du} người dự bị ở phòng chờ)` : '')
   } else {
-    resultNote.textContent = "Chưa đủ người cho 5 vs 5 (Xanh " + blue + "/5 · Đỏ " + red
-      + "/5). Thêm người vào phòng chờ rồi chia lại nhé.";
+    note.textContent = `Chưa đủ người: Xanh ${xanh}/5 · Đỏ ${do_}/5. Thêm người rồi chia lại nhé.`
   }
-  render();
+  ve()
 }
 
-function slotHTML(p){
-  var pinTag = p.pin ? '<span class="pin">Cố định ' + (p.pin === "blue" ? "Xanh" : "Đỏ") + "</span>" : "";
-  return '<div class="slot"><span class="pname">' + esc(p.name) + "</span>" + pinTag
-    + '<span class="acts">'
-    + '<button class="icon-btn to-blue" title="Cố định vào đội Xanh" onclick="pinPlayer(' + p.id + ',\'blue\')">X</button>'
-    + '<button class="icon-btn to-red" title="Cố định vào đội Đỏ" onclick="pinPlayer(' + p.id + ',\'red\')">Đ</button>'
-    + '<button class="icon-btn del" title="Xóa khỏi danh sách" onclick="removePlayer(' + p.id + ')">✕</button>'
-    + "</span></div>";
+function slot(p) {
+  const tag = p.pin ? `<span class="pin">Ghim ${p.pin === 'blue' ? 'Xanh' : 'Đỏ'}</span>` : ''
+  return `<div class="slot"><span class="pname">${esc(p.name)}</span>${tag}
+    <span class="acts">
+      <button class="icon-btn to-blue" title="Ghim vào đội Xanh" data-act="blue" data-id="${p.id}">X</button>
+      <button class="icon-btn to-red" title="Ghim vào đội Đỏ" data-act="red" data-id="${p.id}">Đ</button>
+      <button class="icon-btn del" title="Xóa" data-act="del" data-id="${p.id}">✕</button>
+    </span></div>`
 }
 
-function renderColumn(el, list, emptyText){
-  var html = list.map(slotHTML).join("");
-  for(var i = list.length; i < 5; i++){
-    html += '<div class="slot empty">' + emptyText + " " + (i + 1) + "</div>";
-  }
-  el.innerHTML = html;
+function veCot(el, ds) {
+  el.innerHTML = ds.map(slot).join('') +
+    Array.from({length: Math.max(0, 5 - ds.length)},
+      (_, i) => `<div class="slot empty">Chỗ trống ${ds.length + i + 1}</div>`).join('')
 }
 
-function render(){
-  var blue = players.filter(function(p){ return p.team === "blue"; });
-  var red  = players.filter(function(p){ return p.team === "red"; });
-  var wait = players.filter(function(p){ return !p.team; });
+function ve() {
+  const xanh = players.filter(p => p.team === 'blue')
+  const do_ = players.filter(p => p.team === 'red')
+  const cho = players.filter(p => !p.team)
 
-  renderColumn(blueList, blue, "Chỗ trống");
-  renderColumn(redList, red, "Chỗ trống");
-  waitList.innerHTML = wait.length
-    ? wait.map(slotHTML).join("")
-    : '<div class="slot empty">Phòng chờ trống — nhập tên ở trên để thêm người</div>';
+  veCot($('blueList'), xanh)
+  veCot($('redList'), do_)
+  $('waitList').innerHTML = cho.length ? cho.map(slot).join('')
+    : '<div class="slot empty">Phòng chờ trống — nhập tên ở trên để thêm người</div>'
 
-  document.getElementById("blueCount").textContent = blue.length + "/5 người";
-  document.getElementById("redCount").textContent  = red.length + "/5 người";
-  document.getElementById("waitCount").textContent = wait.length + " người đang chờ";
+  $('blueCount').textContent = `${xanh.length}/5 người`
+  $('redCount').textContent = `${do_.length}/5 người`
+  $('waitCount').textContent = `${cho.length} người đang chờ`
 
-  var total = players.length;
-  statusLine.innerHTML = "Tổng cộng <b>" + total + "</b> người · cần <b>10</b> người cho một trận 5vs5"
-    + (total < 10 ? " · còn thiếu <b>" + (10 - total) + "</b> người"
-       : total > 10 ? " · thừa <b>" + (total - 10) + "</b> người sẽ ở phòng chờ dự bị"
-       : " · đủ người, bấm chia đội thôi!");
-  vsLine.hidden = !(blue.length === 5 && red.length === 5);
+  const n = players.length
+  $('statusLine').innerHTML = `Tổng <b>${n}</b> người · cần <b>10</b> cho một trận 5vs5` +
+    (n < 10 ? ` · còn thiếu <b>${10 - n}</b>`
+     : n > 10 ? ` · thừa <b>${n - 10}</b> người dự bị`
+     : ' · đủ người, bấm chia đội thôi!')
+  $('vsLine').hidden = !(xanh.length === 5 && do_.length === 5)
 }
 
-document.getElementById("addForm").addEventListener("submit", function(e){
-  e.preventDefault();
-  if(addPlayer(nameInput.value)){
-    nameInput.value = "";
-    resultNote.textContent = "";
-    render();
-  }
-  nameInput.focus();
-});
+// nút X / Đ / ✕ trong từng slot
+document.querySelector('.arena').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]')
+  if (!btn) return
+  const id = +btn.dataset.id
+  if (btn.dataset.act === 'del') {
+    players = players.filter(p => p.id !== id)
+    ve()
+  } else ghim(id, btn.dataset.act)
+})
 
-document.getElementById("splitBtn").addEventListener("click", splitTeams);
-document.getElementById("shuffleBtn").addEventListener("click", splitTeams);
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault()
+  if (them(input.value)) { input.value = ''; note.textContent = ''; ve() }
+  input.focus()
+})
 
-document.getElementById("sampleBtn").addEventListener("click", function(){
-  for(var i = 1; i <= 10; i++) addPlayer("Người chơi mẫu " + i);
-  resultNote.textContent = "Đã điền 10 tên mẫu (chỉ để thử tính năng chia đội).";
-  render();
-});
+$('splitBtn').onclick = chiaDoi
+$('shuffleBtn').onclick = chiaDoi
+$('sampleBtn').onclick = () => {
+  for (let i = 1; i <= 10; i++) them('Người chơi mẫu ' + i)
+  note.textContent = 'Điền 10 tên mẫu để thử chia đội thôi, không phải thành viên thật đâu.'
+  ve()
+}
+$('clearBtn').onclick = () => { players = []; note.textContent = ''; ve() }
 
-document.getElementById("clearBtn").addEventListener("click", function(){
-  players = [];
-  resultNote.textContent = "";
-  render();
-});
-
-render();
+ve()
 </script>
 </body>
 </html>

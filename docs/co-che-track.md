@@ -1,13 +1,21 @@
 # Cơ chế track & mốc thành viên
 
-1. Người chơi tham gia trận ARAM cùng đội trong server Discord.
-2. Hệ thống tự ghi track từng game: người chơi, thắng/thua, tướng, KDA, trang bị đã lên.
-3. Đủ 5 game: tự thêm vào danh bạ thành viên, bot Discord nhắn thông báo.
-4. Đủ 25 game (thêm 20 game): mở stats đầy đủ trên hồ sơ, bot Discord nhắn thông báo.
-5. Lệnh profile trên Discord trả thẻ gồm tỉ lệ thắng, KDA, K/D/A trung bình, tướng tủ và dãy trận gần nhất.
+Cách nhóm tính thành viên, đơn giản thôi:
 
-## Liên kết Discord
+1. Vào chơi ARAM cùng đội trong server Discord.
+2. Mỗi game được track lại: thắng/thua, tướng, KDA, đồ đã lên.
+3. Đủ **5 game** → tự vào danh bạ thành viên, bot nhắn chào mừng trong kênh.
+4. Đủ **25 game** (thêm 20 game nữa) → mở full stats trên hồ sơ, bot báo mốc.
+5. Gõ `!profile` trong Discord là bot trả thẻ: winrate, KDA, K/D/A trung
+   bình, tướng tủ, mấy trận gần nhất.
 
-- Webhook: bot gửi thông báo và thẻ profile vào kênh Discord của đội.
-- Bot token riêng (tùy chọn): để gõ lệnh trực tiếp trong kênh và bot tự trả lời.
-- Riot ID: gắn một lần cho mỗi thành viên để đối chiếu lịch sử đấu.
+## Nối với Discord cần gì
+
+- **Webhook**: bot gửi thông báo mốc với thẻ profile vào kênh của đội.
+- **Bot token** (tùy chọn): muốn gõ lệnh trực tiếp trong kênh cho bot trả lời
+  thì cần, code ở `bot/discord_bot.py`, token để ở biến môi trường
+  `DISCORD_TOKEN`.
+- **Riot ID**: mỗi người gắn một lần để đối chiếu lịch sử đấu.
+
+Webhook với Riot ID thật chưa có nên phần track tự động chưa chạy đầu-cuối
+được. Hiện bot mới track tay bằng lệnh `!track` để test mốc 5/25.
