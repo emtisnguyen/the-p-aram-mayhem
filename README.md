@@ -67,6 +67,5 @@ dữ liệu thật thì sửa `get_profile()` với `add_game()` trong
 
 ## Ghi chú
 
-Dự án cộng đồng phi thương mại, không liên quan/không được Riot Games tài trợ
-hay xác nhận. Liên Minh Huyền Thoại là thương hiệu của Riot Games, Inc.,
-ảnh tướng thuộc về Riot và dùng qua Data Dragon.
+Dự án cá nhân làm chơi cho vui, mọi người cùng vui là được. Không liên quan
+tới Riot Games, ảnh tướng của Riot lấy qua Data Dragon.
