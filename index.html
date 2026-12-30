@@ -116,8 +116,30 @@ td.rank{font-weight:800;color:var(--gold);width:56px}
 .icon-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--text);cursor:pointer;font-size:14px;line-height:1}
 .icon-btn:hover{border-color:var(--gold);transform:scale(1.1);box-shadow:0 0 0 2px rgba(240,199,94,.3)}
 .icon-btn.to-blue{color:#8fcdf7}.icon-btn.to-red{color:#ff9dab}.icon-btn.del{color:#ff93a3}
-.music-row{display:flex;justify-content:flex-end;margin-bottom:12px}
-#musicPlayer{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
+.music-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.now-playing{flex:1;min-width:220px;color:var(--muted);font-size:14px}
+.now-playing b{color:var(--ice);font-weight:600}
+#musicAudio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.live-badge{display:inline-flex;align-items:center;gap:7px;padding:3px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:800;letter-spacing:1.5px}
+.live-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.lobby-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:16px}
+.lobby-cell{border:1px solid var(--line);border-radius:12px;padding:16px;background:rgba(11,22,38,.65)}
+.lobby-cell .k{font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.lobby-cell .v{font-size:24px;font-weight:800;color:var(--ice);margin-top:4px}
+.lobby-cell .v.small{font-size:16px}
+.badge-row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.badge-chip{padding:4px 12px;border-radius:999px;font-size:13px;border:1px dashed var(--line);color:var(--muted)}
+.history-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.history-tools input[type=search]{flex:1;min-width:220px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:15px}
+.history-tools input[type=search]:focus{outline:2px solid var(--ice2)}
+.filter-btn[aria-pressed="true"]{background:linear-gradient(135deg,var(--ice2),#1b7fb8);border-color:transparent;color:#04121f;font-weight:700}
+.match-detail{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:18px;background:color-mix(in srgb,var(--card) 92%,transparent)}
+.match-detail h3{font-size:17px;margin-bottom:10px}
+.match-line{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:15px;margin-bottom:14px}
+.match-line b{color:var(--text)}
+.slot-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:6px 0 12px}
+.mini-slot{width:38px;height:38px;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:14px}
+.slot-label{font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:10px}
 .vs{text-align:center;font-weight:900;font-size:22px;color:var(--gold);letter-spacing:2px;margin:14px 0 4px}
 .result-note{text-align:center;color:var(--green);font-weight:700;min-height:24px;margin-top:12px}
 .hint{color:var(--muted);font-size:14px;margin-top:14px}
@@ -209,6 +231,22 @@ footer .wrap{display:grid;gap:10px}
       </div>
     </div>
   </section>
+  <section id="dang-giao-tranh">
+    <div class="sec-head"><span class="tag">Đang giao tranh</span><h2>Lobby trận đang diễn ra</h2></div>
+    <p class="sec-desc">Ai đang trong trận thì hiện ở đây kèm đồng hồ trận. Bản tĩnh
+      chưa nối dữ liệu nên chưa có trận nào để hiện — không bịa số đâu.</p>
+    <div class="card">
+      <span class="live-badge"><span class="dot"></span>LIVE — chưa có trận</span>
+      <div class="lobby-grid">
+        <div class="lobby-cell"><p class="k">Đồng hồ trận</p><p class="v">--:--</p></div>
+        <div class="lobby-cell"><p class="k">Game ID</p><p class="v small">Chưa ghi</p></div>
+        <div class="lobby-cell"><p class="k">Số trận hôm nay</p><p class="v">—</p></div>
+        <div class="lobby-cell"><p class="k">Map</p><p class="v small">Chưa có trận</p></div>
+      </div>
+      <p class="hint">Dữ liệu trận thật nằm ở bản đầy đủ của nhóm; bản tĩnh công khai
+        muốn hiện số thật thì cần nối cơ sở dữ liệu ngoài.</p>
+    </div>
+  </section>
   <section id="thanh-vien">
     <div class="sec-head"><span class="tag">Danh bạ</span><h2><img class="lol-icon sec-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3165.png" alt="Quỷ Thư Morello" data-tip="Danh bạ — Quỷ Thư Morello"> Thành viên</h2></div>
     <p class="sec-desc">Đủ 5 game là tự có tên ở đây. Bản tĩnh này chưa nối dữ liệu thật
@@ -217,17 +255,17 @@ footer .wrap{display:grid;gap:10px}
       <div class="card">
         <span class="sample-badge">Thẻ mẫu</span>
         <h3><span class="champ-mini"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Ashe.png" alt="Icon Ashe" data-tip="Tướng tủ mẫu: Ashe (thẻ mẫu, chưa có dữ liệu thật)"> Tên thành viên</span></h3>
-        <p>Riot ID: —<br>Số game đã track: —<br>Trạng thái: chờ đủ 5 game</p>
+        <p>Riot ID: —<br>Số game đã track: —<br>Huy hiệu: chưa có<br>Ngày gia nhập: —<br>Giờ chơi: chưa cập nhật<br>Trạng thái: chờ đủ 5 game</p>
       </div>
       <div class="card">
         <span class="sample-badge">Thẻ mẫu</span>
         <h3><span class="champ-mini"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Lux.png" alt="Icon Lux" data-tip="Tướng tủ mẫu: Lux (thẻ mẫu, chưa có dữ liệu thật)"> Tên thành viên</span></h3>
-        <p>Riot ID: —<br>Số game đã track: —<br>Trạng thái: thành viên (≥ 5 game)</p>
+        <p>Riot ID: —<br>Số game đã track: —<br>Huy hiệu: chưa có<br>Ngày gia nhập: —<br>Giờ chơi: chưa cập nhật<br>Trạng thái: thành viên (≥ 5 game)</p>
       </div>
       <div class="card">
         <span class="sample-badge">Thẻ mẫu</span>
         <h3><span class="champ-mini"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Ezreal.png" alt="Icon Ezreal" data-tip="Tướng tủ mẫu: Ezreal (thẻ mẫu, chưa có dữ liệu thật)"> Tên thành viên</span></h3>
-        <p>Riot ID: —<br>Số game đã track: —<br>Trạng thái: đã mở stats (≥ 25 game)</p>
+        <p>Riot ID: —<br>Số game đã track: —<br>Huy hiệu: chưa có<br>Ngày gia nhập: —<br>Giờ chơi: chưa cập nhật<br>Trạng thái: đã mở stats (≥ 25 game)</p>
       </div>
     </div>
   </section>
@@ -246,6 +284,59 @@ footer .wrap{display:grid;gap:10px}
       </tbody>
     </table>
   </section>
+  <section id="ho-so">
+    <div class="sec-head"><span class="tag">Hồ sơ</span><h2>Thẻ hồ sơ thành viên</h2></div>
+    <p class="sec-desc">Thẻ mẫu trống để xem bố cục: huy hiệu, ngày gia nhập, giờ chơi
+      và stats chỉ hiện khi có dữ liệu thật (đủ 25 game mới mở stats).</p>
+    <div class="profile-card">
+      <div class="profile-banner"></div>
+      <div class="profile-body">
+        <img class="avatar" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Lux.png" alt="Icon Lux (thẻ mẫu)">
+        <h3>Tên thành viên <span class="sample-badge">Thẻ mẫu</span></h3>
+        <p class="muted">Riot ID: — · Discord: —</p>
+        <div class="badge-row">
+          <span class="badge-chip">Huy hiệu: chưa có</span>
+          <span class="badge-chip">Ngày gia nhập: —</span>
+          <span class="badge-chip">Giờ chơi: chưa cập nhật</span>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><p class="v">—</p><p class="k">Tỉ lệ thắng</p></div>
+          <div class="stat"><p class="v">—</p><p class="k">KDA</p></div>
+          <div class="stat"><p class="v">—</p><p class="k">Số game</p></div>
+        </div>
+        <p class="muted">Tướng tủ: —</p>
+        <div class="recent"><span>Trận gần nhất: chưa có dữ liệu</span></div>
+      </div>
+    </div>
+  </section>
+  <section id="lich-su">
+    <div class="sec-head"><span class="tag">Lịch sử trận</span><h2>Các trận đã ghi</h2></div>
+    <p class="sec-desc">Lọc thắng/thua, tìm theo tên tướng, bấm vào một trận để xem
+      chi tiết. Bản tĩnh chưa nối dữ liệu nên danh sách đang trống.</p>
+    <div class="history-tools">
+      <button class="btn btn-sm filter-btn" type="button" data-filter="all" aria-pressed="true">Tất cả</button>
+      <button class="btn btn-sm filter-btn" type="button" data-filter="win" aria-pressed="false">Thắng</button>
+      <button class="btn btn-sm filter-btn" type="button" data-filter="loss" aria-pressed="false">Thua</button>
+      <input type="search" id="champSearch" placeholder="Tìm theo tên tướng…" autocomplete="off">
+    </div>
+    <div class="empty-note" id="historyEmpty">Chưa có trận nào được ghi ở bản tĩnh này.</div>
+    <div class="match-detail" style="margin-top:18px">
+      <span class="sample-badge">Khung chi tiết một trận — mẫu trống</span>
+      <h3>Kết quả: — · Tướng: —</h3>
+      <div class="match-line">
+        <span>K/D/A <b>— / — / —</b></span>
+        <span>CS <b>—</b></span>
+        <span>Thời lượng <b>—</b></span>
+        <span>Game ID <b>chưa ghi</b></span>
+      </div>
+      <p class="slot-label">Phép bổ trợ</p>
+      <div class="slot-row"><span class="mini-slot" title="Chưa ghi phép bổ trợ">?</span><span class="mini-slot" title="Chưa ghi phép bổ trợ">?</span></div>
+      <p class="slot-label">Trang bị</p>
+      <div class="slot-row"><span class="mini-slot">·</span><span class="mini-slot">·</span><span class="mini-slot">·</span><span class="mini-slot">·</span><span class="mini-slot">·</span><span class="mini-slot">·</span></div>
+      <p class="slot-label">Lõi nâng cấp</p>
+      <p class="muted">Chưa ghi lõi nâng cấp cho trận này.</p>
+    </div>
+  </section>
   <section id="custom">
     <div class="sec-head"><h2><img class="lol-icon sec-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Blitzcrank.png" alt="Blitzcrank" data-tip="Custom — Blitzcrank kéo ai vào đội nào"> Custom</h2></div>
     <p class="sec-desc">Nhập tên vào phòng chờ, muốn ghim ai vào Xanh/Đỏ trước thì ghim,
@@ -253,9 +344,11 @@ footer .wrap{display:grid;gap:10px}
 
     <div class="custom-box">
       <div class="music-row">
+        <p class="now-playing" id="nowPlaying">Nhạc Custom sẵn sàng khi vào mục này.</p>
+        <button class="btn btn-sm" id="musicNext" type="button" data-tip="Chuyển sang bài nhạc tiếp theo">Bài tiếp</button>
         <button class="btn btn-sm" id="musicToggle" type="button" aria-pressed="true" data-tip="Bật/tắt nhạc nền chọn tướng khi ở mục Custom">Âm thanh: Bật</button>
       </div>
-      <div id="musicPlayer" aria-hidden="true"></div>
+      <audio id="musicAudio" preload="metadata" playsinline aria-hidden="true"></audio>
       <form class="add-row" id="addForm">
         <input type="text" id="nameInput" placeholder="Nhập tên người chơi rồi nhấn Enter…" maxlength="40" autocomplete="off">
         <button class="btn btn-primary" type="submit">Thêm vào phòng chờ</button>
@@ -467,35 +560,91 @@ $('clearBtn').onclick = () => { players = []; note.textContent = ''; ve() }
 
 ve()
 
-// nhạc chọn tướng ARAM: vào mục Custom là nổi lên, rời mục là dừng
-// trình phát ẩn hẳn, chỉ còn nút bật/tắt âm thanh nhỏ ở góc hộp Custom
-let musicPlayer = null, musicReady = false
-let soundOn = true, inCustom = false
+// lọc lịch sử trận: bản tĩnh chưa có dữ liệu nên lọc/tìm chỉ đổi dòng trống,
+// nối dữ liệu thật vào đây sau (dữ liệu người chơi lưu ở bản đầy đủ)
+let historyFilter = 'all'
+function veLichSu() {
+  const q = $('champSearch').value.trim()
+  $('historyEmpty').textContent = (historyFilter !== 'all' || q)
+    ? 'Không có trận nào khớp bộ lọc này — bản tĩnh chưa nối dữ liệu trận.'
+    : 'Chưa có trận nào được ghi ở bản tĩnh này.'
+}
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.onclick = () => {
+    historyFilter = btn.dataset.filter
+    document.querySelectorAll('.filter-btn').forEach(b =>
+      b.setAttribute('aria-pressed', b === btn))
+    veLichSu()
+  }
+})
+$('champSearch').addEventListener('input', veLichSu)
 
+// nhạc Custom: danh sách 32 bài nhạc chọn tướng / nhạc map ARAM chính thức
+// (Apple Music preview của League of Legends Music, mỗi bài ~30 giây nối tiếp
+// nhau thành vòng lặp ~16 phút). Dùng thẻ audio ẩn thay trình phát video ẩn vì
+// trình phát ẩn trên iPhone không ra tiếng; bấm menu Custom là phát ngay trong
+// cú chạm đó, rời mục thì dừng, hết bài tự chuyển bài tiếp.
+const PLAYLIST = [
+  { title: "Howling Abyss — Champion Select", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4e/8c/27/4e8c277e-7198-5a21-d66f-e689f092949a/mzaf_15597621389626536103.plus.aac.p.m4a" },
+  { title: "Bridge of Progress — The Cost of Progress", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/03/29/65/032965a0-0994-1bd5-7a05-372afd04116b/mzaf_11657119864136674618.plus.aac.p.m4a" },
+  { title: "Howling Abyss — Theme", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1b/a6/9a/1ba69a10-af29-87bf-ebcc-2c116aa25331/mzaf_11189088116833802475.plus.aac.p.m4a" },
+  { title: "Howling Abyss — Early Game", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/76/bc/11/76bc11d6-5ae7-f3ca-9b5d-447600931062/mzaf_12139691328719157263.plus.aac.p.m4a" },
+  { title: "Howling Abyss — Mid Game", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/fd/2f/e9/fd2fe9f6-40a0-c882-8512-7fa8c322527d/mzaf_1490345392753047938.plus.aac.p.m4a" },
+  { title: "Howling Abyss — Late Game", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2c/d9/a6/2cd9a647-5f5d-a0f9-128c-43a3bce3c99a/mzaf_8504216720421978360.plus.aac.p.m4a" },
+  { title: "Howling Abyss (Wild Rift) — Frozen Legends", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/93/7e/a0/937ea0f5-b71d-c57b-463b-49a1ef34cf47/mzaf_6362013308232819518.plus.aac.p.m4a" },
+  { title: "Howling Abyss (Wild Rift) — Bridge of Ice", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0b/54/d7/0b54d761-98d4-58ee-7caa-8949fbb13f73/mzaf_3093016465507488477.plus.aac.p.m4a" },
+  { title: "Howling Abyss (Wild Rift) — Wild Abyss", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/67/4c/30/674c3021-5f57-b60d-f631-6adb793edbf6/mzaf_3399420172008448506.plus.aac.p.m4a" },
+  { title: "Butcher's Bridge — Early Game", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4f/09/5c/4f095c17-2d25-737e-07c9-48f7125d254c/mzaf_6697133582595824419.plus.aac.p.m4a" },
+  { title: "Butcher's Bridge — Mid Game", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2b/0d/54/2b0d54fc-47f0-82b3-5648-6de5665679a5/mzaf_2403209984780328075.plus.aac.p.m4a" },
+  { title: "Butcher's Bridge — Late Game", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8b/3a/fe/8b3afe7b-bafc-6e09-e062-c659e5c7cc61/mzaf_12333219281453590080.plus.aac.p.m4a" },
+  { title: "Koeshin's Crossing", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/df/af/e9/dfafe907-de2c-17ad-c92f-e5301d81cc4d/mzaf_8701936368005789344.plus.aac.p.m4a" },
+  { title: "The Battle of Koeshin — Descent", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ae/7d/56/ae7d5601-7605-c651-d7e4-c2e57bfa7549/mzaf_18328716270738507516.plus.aac.p.m4a" },
+  { title: "The Battle of Koeshin — Blighted Forest", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/32/60/92/326092ce-a6d3-f745-b42f-54b637e80329/mzaf_3940308695634782043.plus.aac.p.m4a" },
+  { title: "The Battle of Koeshin — Assault on the River Port", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ea/8b/01/ea8b0113-db93-2395-5341-c4daa3724232/mzaf_76351050598986834.plus.aac.p.m4a" },
+  { title: "Spirit Blossom Beyond", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/66/ea/81/66ea81ca-972a-1f82-70f1-b247685315fd/mzaf_14971180378134727360.plus.aac.p.m4a" },
+  { title: "Spirit Blossom — The Festival Begins", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3a/a4/9f/3aa49f78-c8b6-bfc1-7b57-917de68369f4/mzaf_16347586300894609538.plus.aac.p.m4a" },
+  { title: "Classic Champion Select — Draft Pick", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ad/9c/d0/ad9cd08c-3720-6b92-5263-946d527d74cd/mzaf_8215195985138949177.plus.aac.p.m4a" },
+  { title: "Classic Champion Select — Blind Pick", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/dd/ae/d6/ddaed63c-502c-946c-6b00-2f984ae25ac7/mzaf_4102604790133605098.plus.aac.p.m4a" },
+  { title: "Dominion Champion Select — Draft Pick", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bf/b7/a4/bfb7a413-5016-b4c2-39b1-d0e395a48234/mzaf_12916693504961887238.plus.aac.p.m4a" },
+  { title: "Dominion Champion Select — Blind Pick", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7b/84/03/7b84035b-1000-23b7-0b36-657fae7230fd/mzaf_18374906480495562398.plus.aac.p.m4a" },
+  { title: "Summoner's Rift — Draft Pick", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/17/a4/40/17a44045-97f4-7417-5e13-64789853a814/mzaf_1754156335757468060.plus.aac.p.m4a" },
+  { title: "Summoner's Rift — Lobby", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/32/b0/ab/32b0aba7-8d6e-be1d-0859-0a3089728c3e/mzaf_11588685687188587439.plus.aac.p.m4a" },
+  { title: "PROJECT: Overcharge — Champion Select", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c2/4d/c7/c24dc78a-f207-9dfe-1248-6fa546a767e1/mzaf_4184578418978465880.plus.aac.p.m4a" },
+  { title: "Star Guardian: Invasion — Champ Select", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4e/e7/f4/4ee7f451-4d58-8347-71a8-c7f46f1f6e99/mzaf_9239913095366015279.plus.aac.p.m4a" },
+  { title: "Freljord", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/18/c0/b5/18c0b511-62c6-2c2b-0dad-4348d6c0d611/mzaf_7126443745044612895.plus.aac.p.m4a" },
+  { title: "Braum, Heart of the Freljord", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/36/5b/1e/365b1ec7-730e-8ff3-e2c0-5c4fd9550374/mzaf_18176713316401960254.plus.aac.p.m4a" },
+  { title: "Challengers", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4c/6c/cf/4c6ccfa5-e5b1-2442-302c-434b4886b282/mzaf_8890815005276994666.plus.aac.p.m4a" },
+  { title: "Howling Abyss — Victory", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/24/99/1b/24991ba4-7bd8-5f49-9269-efae78549c47/mzaf_16408112910542849256.plus.aac.p.m4a" },
+  { title: "Butcher's Bridge — Victory", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b3/b6/07/b3b607e7-4ad5-909f-c9ac-9d6e6ad189b5/mzaf_3582752206574053244.plus.aac.p.m4a" },
+  { title: "Welcome to League of Legends", src: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c0/70/a0/c070a0bf-eba4-3f18-21e3-47f4b718d6f8/mzaf_1134884698670847595.plus.aac.p.m4a" },
+]
+const audio = $('musicAudio')
+let trackIdx = 0, soundOn = true, inCustom = false, loiLienTiep = 0
+
+function veTenBai(dangPhat) {
+  $('nowPlaying').innerHTML = (dangPhat ? 'Đang phát: ' : 'Nhạc Custom: ') +
+    '<b>' + esc(PLAYLIST[trackIdx].title) + '</b> (' + (trackIdx + 1) + '/' + PLAYLIST.length + ')'
+}
+function napBai(i) {
+  trackIdx = (i + PLAYLIST.length) % PLAYLIST.length
+  audio.src = PLAYLIST[trackIdx].src
+  veTenBai(false)
+}
 function phatNhac() {
-  if (soundOn && musicReady) musicPlayer.playVideo()
+  if (!soundOn) return
+  const p = audio.play() // gọi thẳng trong cú chạm để iPhone cho phát tiếng
+  if (p) p.catch(() => {}) // bị chặn autoplay thì chạm lần đầu sẽ phát lại
 }
-function dungNhac() {
-  if (musicReady) musicPlayer.pauseVideo()
-}
+function dungNhac() { audio.pause() }
+function baiTiep() { napBai(trackIdx + 1); if (soundOn && inCustom) phatNhac() }
 
-window.onYouTubeIframeAPIReady = () => {
-  musicPlayer = new YT.Player('musicPlayer', {
-    width: 1, height: 1,
-    videoId: '6_mQ6jMkTVI', // Bridge of Progress - Champion Select Music, link người dùng gửi
-    playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: '6_mQ6jMkTVI',
-                  rel: 0, playsinline: 1, disablekb: 1 },
-    events: {
-      onReady: () => { musicReady = true; if (inCustom) phatNhac() },
-      onStateChange: e => { // hết bài thì quay lại từ đầu cho chắc
-        if (e.data === YT.PlayerState.ENDED && inCustom) phatNhac()
-      },
-    },
-  })
-}
-const ytScript = document.createElement('script')
-ytScript.src = 'https://www.youtube.com/iframe_api'
-document.head.appendChild(ytScript)
+napBai(0)
+audio.addEventListener('playing', () => { loiLienTiep = 0; veTenBai(true) })
+audio.addEventListener('pause', () => veTenBai(false))
+audio.addEventListener('ended', baiTiep) // hết bài tự chuyển, hết danh sách quay vòng
+audio.addEventListener('error', () => { // bài lỗi thì bỏ qua, đừng kẹt vòng lặp lỗi
+  if (++loiLienTiep < PLAYLIST.length) baiTiep()
+})
 
 // mục Custom lọt vào khoảng giữa màn hình thì coi như đang ở trong mục
 new IntersectionObserver(entries => {
@@ -503,14 +652,18 @@ new IntersectionObserver(entries => {
   if (inCustom) phatNhac(); else dungNhac()
 }, { rootMargin: '-30% 0px -55% 0px' }).observe($('custom'))
 
-// bấm menu Custom là có thao tác của người dùng nên phát luôn cho khỏi bị chặn autoplay
+// bấm menu Custom là có thao tác của người dùng nên phát luôn trong cú chạm đó
 document.querySelectorAll('a[href="#custom"]').forEach(a =>
   a.addEventListener('click', () => { inCustom = true; phatNhac() }))
 
 // cuộn tới mà trình duyệt chặn phát tiếng thì chạm/gõ phím lần đầu là nhạc lên
 ;['pointerdown', 'keydown'].forEach(ev =>
-  addEventListener(ev, () => { if (inCustom) phatNhac() }, { passive: true }))
+  addEventListener(ev, e => {
+    if (e.target.closest && e.target.closest('#musicToggle, #musicNext')) return
+    if (inCustom && audio.paused) phatNhac()
+  }, { passive: true }))
 
+$('musicNext').onclick = () => { inCustom = true; baiTiep() }
 $('musicToggle').onclick = () => {
   soundOn = !soundOn
   $('musicToggle').textContent = soundOn ? 'Âm thanh: Bật' : 'Âm thanh: Tắt'
