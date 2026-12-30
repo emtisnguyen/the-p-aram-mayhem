@@ -5,7 +5,11 @@
 # tướng/lõi/đồng đội, /history /detail lịch sử với báo cáo sau trận,
 # /compare so hai người, /leaderboard /top /danhba xếp hạng với danh bạ,
 # /ingame /radar trận đang chơi, /health /ping /tien-do kiểm tra tình trạng.
-# Mấy lệnh này hiện công khai trong kênh cho cả đội cùng xem.
+# Mấy lệnh xem thông tin/lịch sử/stats đều hiện công khai trong kênh cho cả
+# đội cùng xem, không ephemeral, và đều tag thêm thành viên được để xem của
+# người khác (bỏ trống là xem của mình; /compare bỏ trống người thứ hai thì
+# so với chính mình, /detail bỏ trống mã trận thì lấy trận mới nhất).
+# Chỉ /link là trả riêng cho người gõ lệnh.
 # Lệnh nào chưa có dữ liệu (chưa link Riot ID, chưa track trận nào...) thì
 # bot báo chưa có, không tự chế số.
 # Đủ 5 game vào danh bạ, bot chào trong kênh. Đủ 25 game mở full stats,
@@ -1272,13 +1276,45 @@ def detail_by_id_embed(match_id):
     return detail_embed(p, r)
 
 
+def detail_for_embed(p, name=None, match_id=""):
+    """Báo cáo trận của một người cụ thể, để /detail tag thành viên được.
+
+    Có mã trận thì tra đúng trận đó trong lịch sử của người này, bỏ trống
+    thì lấy trận mới nhất. Chưa đủ 25 game (hoặc chưa link Riot ID) thì
+    chỉ hiện tiến độ như mọi lệnh stats khác.
+    """
+    if p is None or not p.stats_visible:
+        return _locked_embed("🧾 Báo cáo sau trận", p, name)
+    match_id = str(match_id or "").strip()
+    if match_id:
+        tran = next((r for r in p.recent
+                     if r.get("match_id") == match_id), None)
+        if tran is None:
+            return _chua_co(
+                "🧾 Báo cáo sau trận",
+                f"Không thấy trận nào có mã `{match_id}` trong lịch sử "
+                f"đã track của **{p.name}**. Gõ `/history` kèm tag "
+                "thành viên để xem mã các trận gần nhất nhé.")
+        return detail_embed(p, tran)
+    if not p.recent:
+        return _chua_co("🧾 Báo cáo sau trận",
+                        f"**{p.name}** chưa có trận nào trong lịch sử đã lưu.")
+    return detail_embed(p, p.recent[0])
+
+
 def ingame_embed(p=None, name=None):
-    """Snapshot trận đang chơi của một người (nếu có dữ liệu live)."""
+    """Snapshot trận đang chơi của một người (nếu có dữ liệu live).
+
+    Trận đang chơi cũng là thông tin/stats nên chưa đủ 25 game (hoặc
+    chưa link Riot ID, hoặc chưa có hồ sơ) thì chỉ hiện tiến độ.
+    """
+    if p is not None and not p.stats_visible:
+        return _locked_embed("🎮 Trận đang chơi", p, name)
+    if p is None and name:
+        return _locked_embed("🎮 Trận đang chơi", None, name)
     snap = None
     if p is not None:
         snap = live_games.get(p.discord_id) or live_games.get(p.name.lower())
-    elif name:
-        snap = live_games.get(name.strip().lower())
     if not snap:
         ten = p.name if p else (name or "")
         ai = f" của **{ten}**" if ten else ""
@@ -1308,9 +1344,33 @@ def radar_embed():
         return _chua_co("📡 Radar phòng đang chơi",
                         "Chưa có dữ liệu phòng nào đang chơi. Bot chưa nối "
                         "dữ liệu trận live nên radar chưa quét được.")
+    # radar hiện công khai nên chỉ đưa người đã mở stats lên, người chưa
+    # đủ 25 game/chưa link Riot ID không lộ tướng hay thời gian đang chơi
+    tra_ho_so = {}
+    for p in sorted_profiles():
+        if p.discord_id:
+            tra_ho_so[p.discord_id] = p
+        tra_ho_so[p.name.strip().lower()] = p
     phong = {}
-    for snap in live_games.values():
+    da_hien = set()
+    an = 0
+    for khoa, snap in live_games.items():
+        p = tra_ho_so.get(khoa)
+        if p is None and snap.get("name"):
+            p = tra_ho_so.get(str(snap["name"]).strip().lower())
+        if p is None or not p.stats_visible:
+            an += 1
+            continue
+        if id(p) in da_hien:
+            continue
+        da_hien.add(id(p))
         phong.setdefault(str(snap.get("room") or "Chưa rõ phòng"), []).append(snap)
+    if not phong:
+        return _chua_co("📡 Radar phòng đang chơi",
+                        "Chưa có ai đã mở full stats đang trong trận theo "
+                        f"dữ liệu live. Chưa đủ {MOC_STATS} game hoặc chưa "
+                        "liên kết Riot ID thì radar không hiện thông tin "
+                        "trận đang chơi, chỉ hiện tiến độ ở `/tien-do`.")
     e = discord.Embed(title="📡 Radar phòng đang chơi",
                       colour=discord.Colour.green())
     for ten_phong, nguoi in phong.items():
@@ -1319,6 +1379,8 @@ def radar_embed():
                  + (f" · {s['minutes']} phút" if s.get("minutes") is not None else "")
                  for s in nguoi]
         e.add_field(name=ten_phong, inline=False, value="\n".join(lines))
+    if an:
+        e.set_footer(text=f"{an} người chưa mở full stats không hiện trên radar")
     return e
 
 
@@ -1356,8 +1418,9 @@ def health_embed(latency_seconds):
 def help_embed():
     e = discord.Embed(
         title="🏹 Lệnh của bot The P-ARAM Mayhem",
-        description="Mọi người xem được hồ sơ của nhau, cứ gõ thẳng trong kênh. "
-                    "Lệnh tra stats có thể tag thêm thành viên để xem của người đó.",
+        description="Mọi lệnh xem thông tin/lịch sử/stats đều hiện công khai "
+                    "trong kênh, tag thêm thành viên để xem của người đó, "
+                    "bỏ trống là xem của mình. Chỉ `/link` trả riêng.",
         colour=discord.Colour.teal())
     e.add_field(name="Hồ sơ & phong độ", inline=False, value=(
         "`/link Tên#TAG` gắn Riot ID, bot tự track trận ARAM/Mayhem mới\n"
@@ -1369,10 +1432,11 @@ def help_embed():
         "`/champion` thống kê một tướng (tối đa 100 trận gần nhất)\n"
         "`/augments` lõi thường chọn + tỉ lệ thắng\n"
         "`/duo` đồng đội hay chơi cùng + tỉ lệ thắng chung\n"
-        "`/compare` so sánh hai người chơi"))
+        "`/compare` so sánh hai người chơi (bỏ trống người thứ hai là so với mình)"))
     e.add_field(name="Lịch sử & trận đấu", inline=False, value=(
         "`/history` lịch sử đấu, lật trang và chọn trận xem báo cáo\n"
-        "`/detail` báo cáo sau trận theo mã trận\n"
+        "`/detail` báo cáo sau trận, tag thành viên và/hoặc kèm mã trận "
+        "(bỏ trống mã là trận mới nhất của người đó)\n"
         "`/ingame` trận đang chơi · `/radar` phòng đang chơi"))
     e.add_field(name="Cả đội & hệ thống", inline=False, value=(
         "`/leaderboard` bảng xếp hạng (game/winrate/KDA) · `/top` xếp theo số game\n"
@@ -1621,9 +1685,13 @@ async def champion_slash(interaction: discord.Interaction, champ: str,
 
 
 @bot.tree.command(name="compare", description="So sánh hai người chơi")
-@app_commands.describe(member1="Người thứ nhất", member2="Người thứ hai")
+@app_commands.describe(
+    member1="Người thứ nhất",
+    member2="Người thứ hai (bỏ trống là so với chính mình)")
 async def compare_slash(interaction: discord.Interaction,
-                        member1: discord.Member, member2: discord.Member):
+                        member1: discord.Member,
+                        member2: discord.Member = None):
+    member2 = member2 or interaction.user
     await interaction.response.send_message(embed=compare_embed(
         _profile_for(member1), _profile_for(member2),
         member1.display_name, member2.display_name))
@@ -1642,10 +1710,24 @@ async def history_slash(interaction: discord.Interaction,
         await interaction.response.send_message(embed=embed)
 
 
-@bot.tree.command(name="detail", description="Báo cáo sau trận theo mã trận")
-@app_commands.describe(match_id="Mã trận đã track, xem trong /history")
-async def detail_slash(interaction: discord.Interaction, match_id: str):
-    await interaction.response.send_message(embed=detail_by_id_embed(match_id))
+@bot.tree.command(
+    name="detail",
+    description="Báo cáo sau trận, xem của mình hoặc của thành viên khác")
+@app_commands.describe(
+    member="Xem báo cáo của người này (bỏ trống là của mình)",
+    match_id="Mã trận đã track, xem trong /history "
+             "(bỏ trống là trận mới nhất của người đó)")
+async def detail_slash(interaction: discord.Interaction,
+                       member: discord.Member = None,
+                       match_id: str = None):
+    if member is None and match_id:
+        # chỉ kèm mã trận thì tra theo mã như trước, trận của ai cũng xem
+        # được công khai, miễn người đó đã mở stats
+        embed = detail_by_id_embed(match_id)
+    else:
+        user, p = _member_arg(interaction, member)
+        embed = detail_for_embed(p, user.display_name, match_id or "")
+    await interaction.response.send_message(embed=embed)
 
 
 @bot.tree.command(name="ingame", description="Snapshot trận đang chơi")

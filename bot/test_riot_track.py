@@ -3,6 +3,7 @@
 # hoặc: cd bot && python -m unittest test_riot_track
 
 import asyncio
+import inspect
 import os
 import sys
 import tempfile
@@ -195,6 +196,174 @@ class TestRiotTrack(unittest.TestCase):
         self.assertEqual(p.games, 1)
         self.assertIn("VN2_moi", p.seen_match_ids)
         self.assertEqual(p.champ_counts["Braum"], 1)
+
+
+
+def _noi_dung_embed(embed):
+    phan = [embed.title or "", embed.description or ""]
+    for f in embed.fields:
+        phan += [f.name, str(f.value)]
+    if embed.footer and embed.footer.text:
+        phan.append(embed.footer.text)
+    return "\n".join(phan)
+
+
+def _ho_so(games, riot_id="Ban#VN2", discord_id=222, ten="Ban"):
+    """Hồ sơ dựng tay với số liệu dễ nhận ra nếu bị lộ trước mốc 25."""
+    p = bot.Profile(name=ten, discord_id=discord_id, riot_id=riot_id,
+                    games=games, wins=17, k=370, d=90, a=410, cs=1234,
+                    playtime_minutes=600, best_damage=54321,
+                    best_damage_champ="Braum", best_tank=65432,
+                    best_tank_champ="Braum")
+    p.champ_counts["Braum"] = 20
+    p.champ_wins["Braum"] = 15
+    p.item_counts["Vô Cực Kiếm"] = 9
+    p.augment_counts["Lõi #101"] = 7
+    p.augment_wins["Lõi #101"] = 5
+    p.duo_counts["DongDoi#VN2"] = 11
+    p.duo_wins["DongDoi#VN2"] = 8
+    p.recent = [{
+        "won": True, "champ": "Braum", "k": 37, "d": 2, "a": 41, "cs": 99,
+        "items": ["Vô Cực Kiếm"], "spells": ["Tốc biến"],
+        "augments": ["Lõi #101"], "match_id": "VN2_ban1", "minutes": 25,
+        "queue_id": 450, "mode": "ARAM", "damage": 54321, "tank": 65432,
+        "teammates": ["DongDoi#VN2"],
+        "played_at": bot.datetime.now(bot.TZ_VN).isoformat(),
+    }]
+    bot.profiles[discord_id] = p
+    return p
+
+
+class TestCongKhaiVaMoc25(unittest.TestCase):
+    """Lệnh xem thì công khai + tag người khác được, /link với mốc 25 riêng."""
+
+    def setUp(self):
+        bot.profiles.clear()
+        bot.live_games.clear()
+
+    def tearDown(self):
+        bot.profiles.clear()
+        bot.live_games.clear()
+
+    def test_moi_lenh_xem_deu_co_tham_so_thanh_vien_tuy_chon(self):
+        lenh_xem = ["profile", "card", "stats", "streak", "today",
+                    "records", "augments", "duo", "champion", "history",
+                    "detail", "ingame", "tien-do"]
+        for ten in lenh_xem:
+            lenh = bot.bot.tree.get_command(ten)
+            self.assertIsNotNone(lenh, ten)
+            tham_so = {x.name: x for x in lenh.parameters}
+            self.assertIn("member", tham_so, ten)
+            self.assertFalse(tham_so["member"].required, ten)
+        # /detail bỏ trống cả mã trận được (lấy trận mới nhất của người đó)
+        detail = {x.name: x
+                  for x in bot.bot.tree.get_command("detail").parameters}
+        self.assertFalse(detail["match_id"].required)
+        # /compare bỏ trống người thứ hai là so với chính mình
+        compare = {x.name: x
+                   for x in bot.bot.tree.get_command("compare").parameters}
+        self.assertTrue(compare["member1"].required)
+        self.assertFalse(compare["member2"].required)
+
+    def test_chi_link_ephemeral_con_lai_cong_khai(self):
+        for lenh in bot.bot.tree.get_commands():
+            nguon = inspect.getsource(lenh.callback)
+            if lenh.name == "link":
+                self.assertIn("ephemeral=True", nguon)
+            else:
+                self.assertNotIn("ephemeral", nguon, lenh.name)
+        # lật trang/chọn trận trong /history cũng không trả riêng
+        self.assertNotIn("ephemeral", inspect.getsource(bot.HistoryView))
+
+    def test_chua_du_25_chi_hien_tien_do(self):
+        p = _ho_so(games=24)
+        bot.live_games[222] = {"name": "Ban", "champ": "Braum",
+                               "minutes": 13, "k": 37, "d": 2, "a": 41,
+                               "room": "Phong 1"}
+        embeds = [
+            bot.profile_embed(p), bot.card_embed(p), bot.stats_embed(p),
+            bot.streak_embed(p), bot.today_embed(p), bot.records_embed(p),
+            bot.augments_embed(p), bot.duo_embed(p),
+            bot.champion_embed(p, "Braum"), bot.history_embed(p),
+            bot.detail_for_embed(p), bot.detail_by_id_embed("VN2_ban1"),
+            bot.ingame_embed(p), bot.radar_embed(),
+            bot.compare_embed(p, p), bot.leaderboard_embed(10, "winrate"),
+            bot.leaderboard_embed(10, "kda"), bot.top_embed(),
+            bot.danhba_embed(), bot.tiendo_embed(p),
+        ]
+        for embed in embeds:
+            noi_dung = _noi_dung_embed(embed)
+            for bi_mat in ("Braum", "37", "54.321", "65.432", "70.8",
+                           "Vô Cực Kiếm", "Lõi #101", "DongDoi"):
+                self.assertNotIn(bi_mat, noi_dung,
+                                 f"{embed.title} lộ {bi_mat}")
+        # vẫn thấy tiến độ để biết còn thiếu mấy game
+        self.assertIn("24/25", _noi_dung_embed(bot.profile_embed(p)))
+        self.assertIn("còn **1 game**", _noi_dung_embed(bot.tiendo_embed(p)))
+
+    def test_du_25_chua_link_van_chi_tien_do(self):
+        p = _ho_so(games=30, riot_id="")
+        noi_dung = _noi_dung_embed(bot.stats_embed(p))
+        self.assertIn("chưa liên kết", noi_dung)
+        self.assertNotIn("70.8", noi_dung)
+        self.assertNotIn("Braum",
+                         _noi_dung_embed(bot.detail_for_embed(p)))
+
+    def test_du_25_xem_duoc_cua_nguoi_khac(self):
+        p = _ho_so(games=25)
+        bot.live_games[222] = {"name": "Ban", "champ": "Braum",
+                               "minutes": 13, "k": 37, "d": 2, "a": 41,
+                               "room": "Phong 1"}
+        # /detail tag người khác: bỏ trống mã lấy trận mới nhất,
+        # kèm mã thì tra đúng trận của người đó
+        self.assertIn("37/2/41",
+                      _noi_dung_embed(bot.detail_for_embed(p, "Ban")))
+        self.assertIn("VN2_ban1", _noi_dung_embed(
+            bot.detail_for_embed(p, "Ban", "VN2_ban1")))
+        self.assertIn("Không thấy trận", _noi_dung_embed(
+            bot.detail_for_embed(p, "Ban", "VN2_cua_nguoi_khac")))
+        self.assertIn("Braum", _noi_dung_embed(bot.ingame_embed(p)))
+        self.assertIn("Braum", _noi_dung_embed(bot.radar_embed()))
+        self.assertIn("68.0%", _noi_dung_embed(bot.stats_embed(p)))
+
+    def test_moc_25_chi_dm_rieng_khong_nhan_kenh(self):
+        p = _ho_so(games=25)
+        dm, kenh = [], []
+
+        class UserGia:
+            display_avatar = None
+
+            async def send(self, embeds=None):
+                dm.append(embeds)
+
+        class CtxGia:
+            async def send(self, *args, **kwargs):
+                kenh.append((args, kwargs))
+
+        asyncio.run(bot.notify(CtxGia(), p, "stats", UserGia()))
+        self.assertEqual(len(dm), 1)
+        self.assertEqual(kenh, [])
+
+        # DM lỗi cũng không tự đăng lên kênh chung thay thế
+        class UserKhoaDM:
+            display_avatar = None
+
+            async def send(self, embeds=None):
+                from unittest.mock import Mock
+                raise bot.discord.HTTPException(
+                    Mock(status=403, reason="Forbidden"), "tắt DM")
+
+        asyncio.run(bot.notify(CtxGia(), p, "stats", UserKhoaDM()))
+        self.assertEqual(kenh, [])
+
+        # mốc 5 thì ngược lại: chào công khai trong kênh
+        cu = bot.CHANNEL_ID
+        bot.CHANNEL_ID = None
+        try:
+            asyncio.run(bot.notify(CtxGia(), p, "member", UserGia()))
+        finally:
+            bot.CHANNEL_ID = cu
+        self.assertEqual(len(kenh), 1)
 
 
 if __name__ == "__main__":

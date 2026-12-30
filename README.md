@@ -136,11 +136,13 @@ lấy bằng cách bật Developer Mode trong Discord rồi chuột phải vào 
 Copy Channel ID. Không set thì bot nhắn ngay kênh đang gõ lệnh. Mốc
 25 game không dùng kênh này, luôn DM riêng.
 
-Bot online thì gõ `/help` trong server là thấy hết lệnh. Tất cả hiện
-công khai trong kênh, lệnh tra stats đều tag thêm thành viên để xem của
-người khác được:
+Bot online thì gõ `/help` trong server là thấy hết lệnh. Mọi lệnh xem
+thông tin/lịch sử/stats đều hiện công khai trong kênh (không ephemeral),
+tag thêm thành viên để xem của người khác được, bỏ trống là xem của
+mình. Chỉ `/link` trả riêng cho người gõ lệnh:
 
-- `/link <Tên#TAG>` — gắn Riot ID, bot tự track trận mới từ lúc đó.
+- `/link <Tên#TAG>` — gắn Riot ID, bot tự track trận mới từ lúc đó
+  (trả riêng, không hiện trong kênh).
 - `/profile [thành viên]` — thẻ hồ sơ đầy đủ.
 - `/card [thành viên]` — thẻ gọn kèm tướng thường dùng.
 - `/stats [thành viên]` — phong độ mùa (winrate, KDA, CS, tướng tủ).
@@ -151,10 +153,13 @@ người khác được:
   tính trên tối đa 100 trận gần nhất.
 - `/augments [thành viên]` — lõi thường chọn kèm tỉ lệ thắng theo lõi.
 - `/duo [thành viên]` — đồng đội hay chơi cùng kèm tỉ lệ thắng chung.
-- `/compare <người 1> <người 2>` — so sánh hai người chơi.
+- `/compare <người 1> [người 2]` — so sánh hai người chơi, bỏ trống
+  người thứ hai là so với chính mình.
 - `/history [thành viên]` — lịch sử đấu, bấm lật trang và chọn một
   trận trong menu để xem báo cáo.
-- `/detail <mã trận>` — báo cáo sau trận theo mã trận đã track.
+- `/detail [thành viên] [mã trận]` — báo cáo sau trận của mình hoặc của
+  thành viên được tag; bỏ trống mã trận là trận mới nhất của người đó,
+  chỉ kèm mã trận thì tra theo mã như trước.
 - `/ingame [thành viên]` — snapshot trận đang chơi.
 - `/radar` — các phòng đang chơi.
 - `/leaderboard [số người] [tiêu chí]` — bảng xếp hạng theo số game,
@@ -167,9 +172,10 @@ người khác được:
 - `/ping` — kiểm tra bot còn sống không.
 - `/help` — bảng lệnh.
 
-Chưa đủ 25 game thì mấy lệnh tra stats chỉ hiện tiến độ, chưa liên kết
-Riot ID thì không hiện stats. Bot chưa nối dữ liệu trận live nên
-`/ingame` với `/radar` hiện báo chưa có, còn `/augments`, `/duo`,
+Chưa đủ 25 game thì mấy lệnh tra stats/lịch sử (kể cả `/ingame` với
+`/radar`) chỉ hiện tiến độ, chưa liên kết Riot ID thì không hiện stats.
+Bot chưa nối dữ liệu trận live nên `/ingame` với `/radar` hiện báo chưa
+có (người chưa mở stats thì chỉ hiện tiến độ), còn `/augments`, `/duo`,
 `/records`, `/detail` có số khi trận đã track có ghi lõi/đồng đội/sát
 thương/mã trận — chưa có thì bot báo chưa có chứ không bịa. Lệnh phụ:
 `!profile [@thành-viên]`, với `!track @thành-viên <W|L> [k d a] [tướng]`
