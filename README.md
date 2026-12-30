@@ -17,12 +17,10 @@ Bản chạy thật của nhóm là một web space riêng, repo này để bả
   thật: nhập tên vào phòng chờ, ghim người vào Xanh/Đỏ, bấm chia đội bốc
   ngẫu nhiên đủ hai đội. Trang đọc `data/public.json` để hiện số người
   trong đội/đang giao tranh/game đã ghi, danh bạ + tiến độ, bảng phong độ
-  và lịch sử trận gần nhất; chưa có dữ liệu thì các mục đó để trống. Vào mục Custom là nhạc nền nổi lên: danh sách
-  32 bài nhạc chọn tướng / nhạc map ARAM chính thức của League of Legends
-  Music (Apple Music preview, mỗi bài ~30 giây nối tiếp nhau ~16 phút,
-  mở đầu Howling Abyss — Champion Select rồi Bridge of Progress), hết bài
-  tự chuyển, có nút Bài tiếp với dòng tên bài đang phát và nút Âm thanh
-  bật/tắt, không hiện trình phát.
+  và lịch sử trận gần nhất; chưa có dữ liệu thì các mục đó để trống. Vào mục Custom là nhạc nền nổi lên: một bài
+  full Howling Abyss — Champion Select (bản Updated Client) phát lặp,
+  rời mục thì dừng, có dòng tên bài đang phát, thanh chỉnh âm lượng nhớ
+  mức đã chỉnh và nút Âm thanh bật/tắt, không hiện trình phát.
 - `bot/discord_bot.py` — bot Discord với bộ lệnh slash hiện công khai
   trong kênh (xem được hồ sơ của nhau): hồ sơ/phong độ (`/profile`,
   `/card`, `/stats`, `/streak`, `/today`, `/records`), tra theo tướng/

@@ -17,11 +17,10 @@ riêng; repo này giữ bản tĩnh, code bot với tài liệu.
   vào đội, huy hiệu; đủ 25 game mới hiện winrate, KDA, K/D/A trung bình,
   CS trung bình, tướng tủ, đồ hay lên, tổng thời gian chơi, mấy trận
   gần nhất kèm đồ/phép/lõi.
-- Nhạc Custom: 32 bài nhạc chọn tướng / nhạc map ARAM chính thức (Apple
-  Music preview của League of Legends Music, ~30 giây/bài nối tiếp ~16 phút,
-  mở đầu Howling Abyss — Champion Select, bài hai Bridge of Progress), thẻ
-  audio ẩn phát trong cú chạm vào mục Custom, rời mục dừng, hết bài tự
-  chuyển, có nút Bài tiếp + tên bài đang phát + nút Âm thanh bật/tắt.
+- Nhạc Custom: một bài full Howling Abyss — Champion Select (bản Updated
+  Client) phát lặp bằng trình phát ẩn khi vào mục Custom, rời mục dừng,
+  có tên bài đang phát + thanh chỉnh âm lượng nhớ mức đã chỉnh + nút Âm
+  thanh bật/tắt.
 - Ảnh tướng/icon thật từ Data Dragon của Riot.
 
 ## Track & mốc thành viên
