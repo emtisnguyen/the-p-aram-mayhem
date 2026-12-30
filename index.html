@@ -64,7 +64,7 @@ nav.tabs button{appearance:none;border:1px solid transparent;background:transpar
   clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 nav.tabs button:hover{color:var(--gold)}
 nav.tabs button.on{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03231d}
-@media(max-width:640px){nav.tabs{margin-left:0;width:100%}nav.tabs button{flex:1;padding:10px 6px}}
+@media(max-width:640px){nav.tabs{margin-left:0;width:100%}nav.tabs button{flex:1;padding:10px 4px;font-size:14px}nav.tabs button[data-scroll]{flex:1.4}}
 /* thanh chỉnh âm lượng nhạc Custom nằm trên header, màu vàng */
 .header-vol{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0;
   color:var(--gold);font-size:13.5px;font-weight:700;white-space:nowrap}
@@ -290,6 +290,7 @@ footer .wrap{display:grid;gap:10px}
     </a>
     <nav class="tabs" aria-label="Kênh chính">
       <button type="button" data-go="home" class="on">Trang chủ</button>
+      <button type="button" data-scroll="build-do-loi">Hướng dẫn build</button>
       <button type="button" data-go="custom">Custom</button>
     </nav>
     <label class="header-vol">Âm lượng
