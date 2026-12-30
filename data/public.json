@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "updated_at": null,
+  "totals": {
+    "profiles_tracked": 0,
+    "members": 0,
+    "waiting": 0,
+    "linked": 0,
+    "stats_visible": 0,
+    "games_tracked": 0,
+    "live_players": 0,
+    "recent_matches": 0
+  },
+  "progress": [],
+  "members": [],
+  "live_games": [],
+  "recent_matches": []
+}

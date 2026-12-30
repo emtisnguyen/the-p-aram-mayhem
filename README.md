@@ -15,7 +15,9 @@ Bản chạy thật của nhóm là một web space riêng, repo này để bả
   Giao tranh, Phong độ, Danh bạ, Tin cầu băng, Build đồ & lõi Mayhem
   (tra core build/lõi cho 173 tướng, patch 26.24). Phần **Custom** chạy
   thật: nhập tên vào phòng chờ, ghim người vào Xanh/Đỏ, bấm chia đội bốc
-  ngẫu nhiên đủ hai đội. Vào mục Custom là nhạc nền nổi lên: danh sách
+  ngẫu nhiên đủ hai đội. Trang đọc `data/public.json` để hiện số người
+  trong đội/đang giao tranh/game đã ghi, danh bạ + tiến độ, bảng phong độ
+  và lịch sử trận gần nhất; chưa có dữ liệu thì các mục đó để trống. Vào mục Custom là nhạc nền nổi lên: danh sách
   32 bài nhạc chọn tướng / nhạc map ARAM chính thức của League of Legends
   Music (Apple Music preview, mỗi bài ~30 giây nối tiếp nhau ~16 phút,
   mở đầu Howling Abyss — Champion Select rồi Bridge of Progress), hết bài
@@ -29,6 +31,10 @@ Bản chạy thật của nhóm là một web space riêng, repo này để bả
   đang chơi (`/ingame`, `/radar`), cả đội (`/leaderboard`, `/top`,
   `/danhba`), hệ thống (`/health`, `/tien-do`, `/ping`, `/help`) và
   `/link` gắn Riot ID để bot tự track trận ARAM/Mayhem mới qua Riot API.
+  Sau mỗi lần ghi trận, link hoặc chạm mốc 5/25, bot xuất dữ liệu đã lọc
+  cho trang công khai và đẩy `data/public.json` lên repo qua GitHub API
+  nếu máy chạy bot có `GITHUB_TOKEN`; chưa có token thì bỏ qua, bot vẫn
+  chạy bình thường.
   Đủ 5 game bot chào mừng trong kênh, đủ 25 game bot **DM riêng** cho
   người đó (không nhắn kênh chung). Lệnh nào chưa có dữ liệu thì bot
   báo chưa có, không bịa số.
@@ -58,10 +64,12 @@ python -m http.server 8000
 # mở http://localhost:8000
 ```
 
-Lưu ý nhỏ: bản tĩnh chưa nối dữ liệu thật nên thành viên/bảng phong độ
-đang để trống (không bịa số). Phần chia đội Custom, nhạc với tra build
-thì dùng thật được ngay. Ảnh tướng tải từ CDN của Riot nên cần mạng
-mới hiện.
+Lưu ý nhỏ: mở thẳng file bằng trình duyệt thì phần đọc
+`data/public.json` có thể bị chặn, chạy `python -m http.server` như trên
+là xem được. File trong repo hiện là bản trống (0 người, 0 game) cho tới
+khi bot đẩy dữ liệu thật lên; trang không bịa tên hay số liệu. Phần chia
+đội Custom, nhạc với tra build dùng thật được ngay. Ảnh tướng tải từ CDN
+của Riot nên cần mạng mới hiện.
 
 ## Mời bot vào server
 
@@ -131,6 +139,38 @@ sơ: thắng/thua, tướng, KDA, CS, đồ, lõi nếu có, sát thương, ch�
 Riot API, còn ARAM Mayhem Riot chưa mở cho API công khai (thường trả
 403) — bot vẫn hỏi cả hai, Riot mở lúc nào là track được lúc đó.
 
+Muốn số liệu của bot tự lên trang công khai thì cấp thêm token GitHub
+cho bot. Token này chỉ cần quyền ghi đúng một file dữ liệu trong repo
+này, làm theo các bước sau:
+
+1. Vào GitHub → **Settings** → **Developer settings** → **Personal access
+   tokens** → **Fine-grained tokens** → **Generate new token**.
+2. **Resource owner** chọn `emtisnguyen`, **Repository access** chọn
+   **Only select repositories** rồi chọn `the-p-aram-mayhem`.
+3. Ở **Repository permissions**, mục **Contents** chọn **Read and write**.
+   Các quyền còn lại để nguyên mặc định. Chọn thời hạn token tùy ý, hết
+   hạn thì tạo token mới dán lại.
+4. Bấm **Generate token**, copy token rồi dán vào `.env` trên máy chạy
+   bot, cùng chỗ với token Discord/khóa Riot:
+
+   ```
+   GITHUB_TOKEN=dan-token-github-vao-day
+   ```
+
+5. Khởi động lại bot rồi gõ `/health` trong Discord. Mục **Trang công
+   khai** báo "Đã bật" và có giờ đẩy gần nhất là xong; trang GitHub Pages
+   sẽ tự cập nhật theo file `data/public.json` mới.
+
+Token GitHub cũng là mật khẩu: không gửi vào chat, không ghi vào code
+hay commit lên repo, lỡ lộ thì vào GitHub thu hồi (revoke) ngay. Chưa set
+`GITHUB_TOKEN` thì bot bỏ qua bước đẩy dữ liệu, `/health` báo chưa bật,
+các lệnh Discord vẫn chạy như thường. Có token rồi, mỗi lần ghi trận,
+link Riot ID hoặc chạm mốc 5/25 bot tự đẩy lại `data/public.json` (mấy
+thay đổi sát nhau gộp thành một commit, dữ liệu không đổi thì không
+commit thừa). File công khai chỉ có thành viên đủ 5 game, tiến độ của
+mọi người, và stats/lịch sử của người đủ 25 game đã link Riot ID —
+không có puuid, Discord ID hay token nào trong đó.
+
 `DISCORD_CHANNEL_ID` là kênh nhận thông báo thành viên mới (mốc 5 game),
 lấy bằng cách bật Developer Mode trong Discord rồi chuột phải vào kênh →
 Copy Channel ID. Không set thì bot nhắn ngay kênh đang gõ lệnh. Mốc
@@ -168,7 +208,8 @@ mình. Chỉ `/link` trả riêng cho người gõ lệnh:
 - `/danhba` — danh sách thành viên kèm tiến độ.
 - `/tien-do [thành viên]` — còn thiếu mấy game tới mốc 5/25.
 - `/health` — tình trạng kết nối Discord, mùa hiện tại, lượng dữ liệu
-  đã track (set `ARAM_SEASON` trong `.env` để hiện tên mùa).
+  đã track và trạng thái đẩy dữ liệu lên trang công khai (set
+  `ARAM_SEASON` trong `.env` để hiện tên mùa).
 - `/ping` — kiểm tra bot còn sống không.
 - `/help` — bảng lệnh.
 
@@ -183,8 +224,8 @@ thương/mã trận — chưa có thì bot báo chưa có chứ không bịa. L�
 
 Hồ sơ, link Riot ID với mã trận đã ghi lưu ở `bot/data/profiles.json`
 trên máy chạy bot (đã gitignore, không lên repo), khởi động lại không
-mất. Test phần Riot API bằng dữ liệu giả: `python -m unittest
-bot/test_riot_track.py`.
+mất. Test phần Riot API và xuất dữ liệu công khai bằng dữ liệu giả:
+`python -m unittest bot/test_riot_track.py bot/test_public_export.py`.
 
 ## Ghi chú
 

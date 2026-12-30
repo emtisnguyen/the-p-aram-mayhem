@@ -11,7 +11,11 @@ venv/
 # dữ liệu bot chạy local
 *.db
 *.sqlite3
-data/
+bot/data/
+
+# data/public.json là dữ liệu công khai cho trang đọc, riêng file này commit được
+data/*
+!data/public.json
 
 .DS_Store
 Thumbs.db

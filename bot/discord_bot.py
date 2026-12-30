@@ -27,10 +27,16 @@
 # File .env đã có trong .gitignore, token/khóa tuyệt đối không ghi vào code/repo.
 # Chưa set RIOT_API_KEY thì bot vẫn chạy bình thường, chỉ là /link với quét
 # trận tự động tạm tắt, /health sẽ báo chưa có khóa.
+# Có GITHUB_TOKEN trong .env thì sau mỗi lần ghi trận/link/chạm mốc, bot xuất
+# dữ liệu đã lọc cho trang công khai rồi đẩy data/public.json lên repo
+# emtisnguyen/the-p-aram-mayhem qua GitHub API. Không có token thì bỏ qua êm,
+# /health báo chưa bật. Token chỉ để trong .env trên máy chạy bot, không ghi
+# vào code/repo, file public.json cũng không chứa puuid hay token.
 # Bật Message Content Intent + Server Members Intent trong Developer Portal
 # (lệnh !track của admin cần đọc nội dung tin nhắn).
 
 import asyncio
+import base64
 import json
 import os
 import time
@@ -350,6 +356,7 @@ def add_game(name, won, k=0, d=0, a=0, champ="", cs=0, minutes=0,
     elif p.games == MOC_STATS:
         moc = "stats"
     save_profiles()
+    schedule_public_export("milestone" if moc else "match")
     return p, moc
 
 
@@ -610,6 +617,7 @@ async def link_riot(discord_id, display_name, riot_id_text, client=None):
     except Exception:
         ghi_chu = ("Bot sẽ chốt danh sách trận cũ ở vòng quét đầu tiên, "
                    "trận chơi trước lúc link không tính vào mốc 5/25.")
+    schedule_public_export("link")
     return True, f"Đã gắn **{riot_id}** với tài khoản Discord của bạn. {ghi_chu}"
 
 
@@ -769,6 +777,416 @@ def sorted_profiles():
     """Mọi hồ sơ đã track, nhiều game trước, hòa thì xếp theo tên cho ổn định."""
     uniq = {id(p): p for p in profiles.values()}
     return sorted(uniq.values(), key=lambda p: (-p.games, p.name.lower()))
+
+
+# ------------------------------------------------------- dữ liệu trang web
+# Bot là nơi giữ hồ sơ gốc ở máy chạy bot. Trang tĩnh trên GitHub Pages
+# không đọc được file local đó nên bot xuất một bản rút gọn đã lọc quyền
+# riêng tư thành data/public.json rồi đẩy lên repo qua GitHub API.
+# Chỉ người đủ 25 game VÀ đã link Riot ID (có puuid) mới có stats/lịch sử
+# trong file này. Người chưa đủ mốc chỉ có tên + tiến độ. Tuyệt đối không
+# đưa puuid, discord_id, danh sách mã trận đã thấy hay bất kỳ token nào vào.
+
+PUBLIC_DATA_PATH = "data/public.json"
+PUBLIC_EXPORT_DEBOUNCE_SECONDS = 1.5  # gộp mấy trận ghi sát nhau thành 1 commit
+public_state = {
+    "status": "disabled",       # disabled | waiting | exported | unchanged | failed
+    "last_export": None,        # datetime lần đẩy thành công gần nhất
+    "last_checked": None,       # datetime lần kiểm tra gần nhất
+    "last_error": "",
+    "last_commit_sha": "",
+    "last_reason": "",
+}
+_public_export_enabled = False   # chỉ bật khi bot online thật, test không đẩy nhầm
+_public_export_dirty = False
+_public_export_task = None
+
+
+def _github_token():
+    return os.environ.get("GITHUB_TOKEN", "").strip()
+
+
+def _github_repo():
+    repo = os.environ.get(
+        "GITHUB_REPO", "emtisnguyen/the-p-aram-mayhem").strip().strip("/")
+    return repo if repo.count("/") == 1 else "emtisnguyen/the-p-aram-mayhem"
+
+
+def _github_branch():
+    return os.environ.get("GITHUB_BRANCH", "main").strip() or "main"
+
+
+def _public_stats_visible(p):
+    """Trang công khai chặt hơn thẻ Discord một chút: phải link thật."""
+    return bool(p.stats_open and p.riot_id and p.puuid)
+
+
+def _top_counter(counter, wins=None, limit=5):
+    rows = []
+    for name, games in counter.most_common(limit):
+        row = {"name": name, "games": games}
+        if wins is not None:
+            row["wins"] = wins.get(name, 0)
+            row["winrate"] = round(row["wins"] / games * 100, 1) if games else 0
+        rows.append(row)
+    return rows
+
+
+def _public_progress(p):
+    if p.games < MOC_THANH_VIEN:
+        next_milestone, remaining = MOC_THANH_VIEN, MOC_THANH_VIEN - p.games
+    elif p.games < MOC_STATS:
+        next_milestone, remaining = MOC_STATS, MOC_STATS - p.games
+    else:
+        next_milestone, remaining = None, 0
+    return {
+        "name": p.name,
+        "games": p.games,
+        "is_member": p.is_member,
+        "linked": bool(p.riot_id and p.puuid),
+        "stats_visible": _public_stats_visible(p),
+        "next_milestone": next_milestone,
+        "remaining_games": remaining,
+        "progress_percent": round(min(p.games, MOC_STATS) / MOC_STATS * 100),
+    }
+
+
+def _public_member(p):
+    member = _public_progress(p)
+    member.update({
+        "joined_at": p.joined_at,
+        "badges": [b.strip() for b in p.badge_text().split("·")
+                   if b.strip() and b.strip() != "—"
+                   and (b.strip() != "Mở full stats"
+                        or _public_stats_visible(p))],
+        "stats": None,
+    })
+    if not _public_stats_visible(p):
+        return member
+    streak = _streaks(p) if p.recent else None
+    member["riot_id"] = p.riot_id
+    member["stats"] = {
+        "wins": p.wins,
+        "losses": p.losses,
+        "winrate": round(p.winrate, 1),
+        "kda": round(p.kda, 2),
+        "avg_k": round(p.k / p.games, 1) if p.games else 0,
+        "avg_d": round(p.d / p.games, 1) if p.games else 0,
+        "avg_a": round(p.a / p.games, 1) if p.games else 0,
+        "avg_cs": round(p.cs / p.games, 1) if p.games else 0,
+        "main_champ": p.main_champ,
+        "top_champs": _top_counter(p.champ_counts, p.champ_wins, 5),
+        "top_items": _top_counter(p.item_counts, limit=5),
+        "top_augments": _top_counter(p.augment_counts, p.augment_wins, 5),
+        "playtime_minutes": p.playtime_minutes,
+        "best_damage": p.best_damage,
+        "best_damage_champ": p.best_damage_champ,
+        "best_tank": p.best_tank,
+        "best_tank_champ": p.best_tank_champ,
+        "current_streak": (
+            {"type": "win" if streak[0] else "loss", "games": streak[1]}
+            if streak else None),
+    }
+    return member
+
+
+def _mode_label(queue_id, mode):
+    if queue_id == QUEUE_MAYHEM or mode == "KIWI":
+        return "ARAM Mayhem"
+    if queue_id == QUEUE_ARAM or mode == "ARAM":
+        return "ARAM"
+    return mode or ""
+
+
+def _public_recent_matches(limit=20):
+    """Lịch sử gần nhất, chỉ của người đã mở stats + link.
+
+    Mấy người cùng đội trong một trận được gộp vào một mục theo mã trận.
+    Không đưa danh sách đồng đội thô từ Riot vào, tránh lộ Riot ID của
+    người chưa đủ mốc/chưa link.
+    """
+    grouped = {}
+    for p in sorted_profiles():
+        if not _public_stats_visible(p):
+            continue
+        for r in p.recent[:50]:
+            match_id = str(r.get("match_id") or "")
+            key = match_id or "|".join([
+                p.name.lower(), str(r.get("played_at") or ""),
+                str(r.get("champ") or ""), str(r.get("k", 0)),
+                str(r.get("d", 0)), str(r.get("a", 0))])
+            entry = grouped.setdefault(key, {
+                "match_id": match_id,
+                "played_at": r.get("played_at") or "",
+                "mode": _mode_label(r.get("queue_id") or 0, r.get("mode") or ""),
+                "queue_id": r.get("queue_id") or 0,
+                "minutes": r.get("minutes") or 0,
+                "players": [],
+            })
+            if (r.get("played_at") or "") > entry["played_at"]:
+                entry["played_at"] = r.get("played_at") or ""
+            if not entry["minutes"]:
+                entry["minutes"] = r.get("minutes") or 0
+            entry["players"].append({
+                "name": p.name,
+                "riot_id": p.riot_id,
+                "won": bool(r.get("won")),
+                "champ": r.get("champ") or "",
+                "k": r.get("k") or 0,
+                "d": r.get("d") or 0,
+                "a": r.get("a") or 0,
+                "cs": r.get("cs") or 0,
+                "items": list(r.get("items") or []),
+                "spells": list(r.get("spells") or []),
+                "augments": list(r.get("augments") or []),
+                "damage": r.get("damage") or 0,
+                "tank": r.get("tank") or 0,
+            })
+    matches = sorted(
+        grouped.values(),
+        key=lambda m: (m["played_at"], m["match_id"]), reverse=True)
+    return matches[:limit]
+
+
+def _public_live_games():
+    """Trận đang chơi nếu sau này có nguồn live; vẫn chỉ người mở stats."""
+    by_key = {}
+    for p in sorted_profiles():
+        if p.discord_id:
+            by_key[p.discord_id] = p
+        by_key[p.name.strip().lower()] = p
+    live, seen = [], set()
+    for key, snap in live_games.items():
+        p = by_key.get(key)
+        if p is None and snap.get("name"):
+            p = by_key.get(str(snap["name"]).strip().lower())
+        if p is None or id(p) in seen or not _public_stats_visible(p):
+            continue
+        seen.add(id(p))
+        live.append({
+            "name": p.name,
+            "riot_id": p.riot_id,
+            "champ": snap.get("champ") or "",
+            "minutes": snap.get("minutes"),
+            "k": snap.get("k"),
+            "d": snap.get("d"),
+            "a": snap.get("a"),
+        })
+    return sorted(live, key=lambda x: x["name"].lower())
+
+
+def build_public_data(now=None):
+    """Dựng dict cho data/public.json từ hồ sơ hiện tại, đã lọc riêng tư."""
+    everyone = sorted_profiles()
+    members = [p for p in everyone if p.is_member]
+    live = _public_live_games()
+    recent = _public_recent_matches()
+    updated_at = now or datetime.now(TZ_VN)
+    if updated_at.tzinfo is None:
+        updated_at = updated_at.replace(tzinfo=TZ_VN)
+    return {
+        "version": 1,
+        "updated_at": updated_at.astimezone(TZ_VN).isoformat(),
+        "totals": {
+            "profiles_tracked": len(everyone),
+            "members": len(members),
+            "waiting": len(everyone) - len(members),
+            "linked": sum(1 for p in everyone if p.riot_id and p.puuid),
+            "stats_visible": sum(1 for p in everyone
+                                 if _public_stats_visible(p)),
+            "games_tracked": sum(p.games for p in everyone),
+            "live_players": len(live),
+            "recent_matches": len(recent),
+        },
+        "progress": [_public_progress(p) for p in everyone],
+        "members": [_public_member(p) for p in members],
+        "live_games": live,
+        "recent_matches": recent,
+    }
+
+
+def _public_data_without_timestamp(data):
+    if not isinstance(data, dict):
+        return None
+    return {k: v for k, v in data.items() if k != "updated_at"}
+
+
+class GitHubExportError(Exception):
+    def __init__(self, status):
+        super().__init__(f"GitHub API trả {status}")
+        self.status = status
+
+
+class GitHubPublicClient:
+    """Đọc/ghi đúng một file data/public.json qua GitHub Contents API."""
+
+    def __init__(self, token, repo=None, branch=None, session_factory=None):
+        self.token = token
+        self.repo = repo or _github_repo()
+        self.branch = branch or _github_branch()
+        self._session_factory = session_factory or (
+            lambda: aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=20)))
+
+    @property
+    def _url(self):
+        path = "/".join(quote(part, safe="")
+                        for part in PUBLIC_DATA_PATH.split("/"))
+        return f"https://api.github.com/repos/{self.repo}/contents/{path}"
+
+    @property
+    def _headers(self):
+        return {
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {self.token}",
+            "X-GitHub-Api-Version": "2022-11-28",
+        }
+
+    async def get_public_file(self):
+        """Trả (sha, dict|None). File chưa có thì (None, None)."""
+        async with self._session_factory() as session:
+            async with session.get(
+                    self._url, params={"ref": self.branch},
+                    headers=self._headers) as resp:
+                if resp.status == 404:
+                    return None, None
+                if resp.status != 200:
+                    raise GitHubExportError(resp.status)
+                payload = await resp.json()
+        raw = base64.b64decode(payload.get("content") or "")
+        try:
+            data = json.loads(raw.decode("utf-8")) if raw else None
+        except (UnicodeDecodeError, ValueError):
+            data = None  # file cũ hỏng thì ghi đè bằng bản mới
+        return payload.get("sha"), data
+
+    async def put_public_file(self, content, sha=None):
+        body = {
+            "message": "Cập nhật dữ liệu đội cho trang công khai",
+            "content": base64.b64encode(content).decode("ascii"),
+            "branch": self.branch,
+        }
+        if sha:
+            body["sha"] = sha
+        async with self._session_factory() as session:
+            async with session.put(
+                    self._url, json=body, headers=self._headers) as resp:
+                if resp.status not in (200, 201):
+                    raise GitHubExportError(resp.status)
+                return await resp.json()
+
+
+async def export_public_data(client=None, data=None):
+    """Đẩy data/public.json lên GitHub. Không token thì bỏ qua êm.
+
+    Trả dict trạng thái, không ném lỗi ra ngoài để một lần GitHub trục
+    trặc không làm sập bot hay vòng quét trận. Nội dung không đổi (trừ
+    mốc thời gian) thì không tạo commit thừa.
+    """
+    token = client.token if client is not None else _github_token()
+    if not token:
+        public_state.update(status="disabled", last_error="")
+        return {"status": "skipped_no_token"}
+    client = client or GitHubPublicClient(token)
+    data = data if data is not None else build_public_data()
+    content = (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
+    public_state["last_checked"] = datetime.now(TZ_VN)
+    try:
+        sha, existing = await client.get_public_file()
+        if (_public_data_without_timestamp(existing)
+                == _public_data_without_timestamp(data)):
+            public_state.update(status="unchanged", last_error="")
+            return {"status": "unchanged"}
+        try:
+            result = await client.put_public_file(content, sha)
+        except GitHubExportError as loi:
+            if loi.status not in (409, 422):
+                raise
+            # ai đó vừa ghi file này trước: đọc sha mới rồi thử lại một lần
+            sha, existing = await client.get_public_file()
+            if (_public_data_without_timestamp(existing)
+                    == _public_data_without_timestamp(data)):
+                public_state.update(status="unchanged", last_error="")
+                return {"status": "unchanged"}
+            result = await client.put_public_file(content, sha)
+    except GitHubExportError as loi:
+        public_state.update(
+            status="failed",
+            last_error=f"GitHub API trả {loi.status} khi đẩy {PUBLIC_DATA_PATH}")
+        print(public_state["last_error"])
+        return {"status": "failed", "error": public_state["last_error"]}
+    except Exception:
+        public_state.update(
+            status="failed",
+            last_error=f"Không gọi được GitHub API để đẩy {PUBLIC_DATA_PATH}")
+        print(public_state["last_error"])
+        return {"status": "failed", "error": public_state["last_error"]}
+
+    commit_sha = ((result or {}).get("commit") or {}).get("sha") or ""
+    public_state.update(
+        status="exported", last_error="",
+        last_export=datetime.now(TZ_VN), last_commit_sha=commit_sha)
+    return {"status": "exported", "commit_sha": commit_sha}
+
+
+async def _public_export_worker():
+    global _public_export_dirty, _public_export_task
+    try:
+        while _public_export_dirty:
+            await asyncio.sleep(PUBLIC_EXPORT_DEBOUNCE_SECONDS)
+            _public_export_dirty = False
+            await export_public_data()
+    finally:
+        # thay đổi đến đúng lúc worker sắp nghỉ thì hẹn một vòng mới
+        if _public_export_dirty and _public_export_enabled and _github_token():
+            try:
+                _public_export_task = asyncio.get_running_loop().create_task(
+                    _public_export_worker())
+            except RuntimeError:
+                pass
+
+
+def schedule_public_export(reason=""):
+    """Hẹn đẩy dữ liệu công khai sau ghi trận/link/mốc, không chặn lệnh.
+
+    Chưa có GITHUB_TOKEN hoặc bot chưa online thật thì bỏ qua êm. Nhiều
+    thay đổi sát nhau được gộp thành một lần đẩy để đỡ spam commit.
+    """
+    global _public_export_dirty, _public_export_task
+    if not _github_token():
+        public_state.update(status="disabled", last_error="")
+        return False
+    if not _public_export_enabled:
+        public_state["status"] = "waiting"
+        return False
+    public_state["last_reason"] = reason
+    _public_export_dirty = True
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return False
+    if _public_export_task is None or _public_export_task.done():
+        _public_export_task = loop.create_task(_public_export_worker())
+    return True
+
+
+def public_export_health_text():
+    if not _github_token():
+        return ("Chưa bật (set GITHUB_TOKEN trong .env trên máy chạy bot), "
+                f"trang công khai chưa nhận {PUBLIC_DATA_PATH} mới")
+    text = f"Đã bật, đẩy {PUBLIC_DATA_PATH} lên {_github_repo()} ({_github_branch()})"
+    if public_state["last_export"]:
+        text += ("\nĐẩy gần nhất: "
+                 + public_state["last_export"].strftime("%H:%M %d/%m"))
+        if public_state["last_commit_sha"]:
+            text += f" · commit {public_state['last_commit_sha'][:7]}"
+    elif public_state["status"] == "unchanged":
+        text += "\nDữ liệu trên repo đã khớp, không cần commit mới"
+    elif public_state["status"] == "waiting":
+        text += "\nĐang chờ bot online để đẩy lần đầu"
+    if public_state["last_error"]:
+        text += f"\nLỗi gần nhất: {public_state['last_error']}"
+    return text
 
 
 def _progress_note(p):
@@ -1411,6 +1829,8 @@ def health_embed(latency_seconds):
     e.add_field(name="Game đã track",
                 value=str(sum(p.games for p in sorted_profiles())))
     e.add_field(name="Trận live đang thấy", value=str(len(live_games)))
+    e.add_field(name="Trang công khai", value=public_export_health_text(),
+                inline=False)
     e.set_footer(text="Hồ sơ lưu ở bot/data/profiles.json trên máy chạy bot")
     return e
 
@@ -1465,7 +1885,9 @@ _synced = False
 
 @bot.event
 async def on_ready():
-    global _synced
+    global _synced, _public_export_enabled
+    _public_export_enabled = True
+    schedule_public_export("startup")
     if not _synced:
         # sync theo từng server bot đang ở cho lệnh hiện ngay,
         # sync global chờ Discord cập nhật lâu lắm
@@ -1792,6 +2214,7 @@ async def track(ctx, member: discord.Member, result,
 
 
 async def notify(ctx, p, moc, member=None):
+    schedule_public_export("milestone")
     if moc == "stats":
         # mốc 25 chỉ DM riêng, không nhắn kênh chung kể cả khi DM lỗi
         user = member

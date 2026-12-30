@@ -153,6 +153,22 @@ th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line);font
 th{background:var(--card2);color:var(--muted);font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase}
 tr:last-child td{border-bottom:none}
 .muted{color:var(--muted)}
+.progress-track{height:9px;background:rgba(127,212,255,.14);border:1px solid var(--line);margin:14px 0 9px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--teal2),var(--teal))}
+.member-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{display:inline-block;padding:3px 9px;border:1px solid var(--line);color:var(--muted);font-size:12.5px;font-weight:700}
+.chip.gold{border-color:var(--gold);color:var(--gold)}
+.match-list{display:grid;gap:14px}
+.match-card{border:1px solid var(--line);padding:20px 22px;background:color-mix(in srgb,var(--card) 92%,transparent);
+  clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.match-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.match-head b{font-size:17px}.match-head .muted{font-size:13.5px}
+.player-line{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.player-line:first-of-type{border-top:none}
+.player-line .who{flex:1;min-width:0}.player-line .who b{font-size:16px}
+.player-line .detail{color:var(--muted);font-size:14px;margin-top:2px;overflow-wrap:anywhere}
+.result{font-weight:900;white-space:nowrap}.result.win{color:var(--green)}.result.loss{color:#ff93a3}
+.updated-line{color:var(--muted);font-size:13.5px;margin:-12px 0 22px}
 .view{display:none}
 .view.on{display:block}
 .page-title{margin-top:38px}
@@ -292,9 +308,9 @@ footer .wrap{display:grid;gap:10px}
         </div>
       </div>
       <div class="hero-stats">
-        <div><p class="v">0</p><p class="k">Người trong đội</p></div>
-        <div><p class="v"><em>0</em></p><p class="k">Đang giao tranh</p></div>
-        <div><p class="v">0</p><p class="k">Trận đã ghi</p></div>
+        <div><p class="v" id="statMembers">0</p><p class="k">Người trong đội</p></div>
+        <div><p class="v"><em id="statLive">0</em></p><p class="k">Đang giao tranh</p></div>
+        <div><p class="v" id="statGames">0</p><p class="k">Game đã ghi</p></div>
       </div>
     </div>
   </div>
@@ -342,20 +358,20 @@ footer .wrap{display:grid;gap:10px}
       <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Braum.png" alt="Braum" data-tip="Giao tranh — Braum, tấm khiên của cây cầu"> Đang giao tranh</h2></div>
     <p class="sec-desc">Trận nào đang chạy trên cầu sẽ hiện ở đây, kèm tên map
       (Howling Abyss, Butcher's Bridge hay Koeshin's Crossing).</p>
-    <div class="empty"><p class="big">0</p>
-      <p>Chưa có trận nào đang chạy. Khi anh em vào game cùng nhau,
-         trận sẽ tự hiện ở đây — chưa nối dữ liệu thật nên không bịa số.</p></div>
+    <div id="liveBox"><div class="empty"><p class="big">0</p>
+      <p>Chưa có dữ liệu trận đang chạy trên trang. Khi có người trong trận,
+         tên sẽ tự hiện ở đây.</p></div></div>
   </section>
 
   <section class="block" id="phong-do">
     <div class="sec-head"><span class="tag">Checkpoint 02</span>
       <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/2065.png" alt="Vương Miện Shurelya" data-tip="Phong độ — Vương Miện Shurelya"> Phong độ</h2></div>
     <p class="sec-desc">Xếp theo tỉ lệ thắng với KDA, tính cho người đã mở full stats
-      (đủ 25 game cùng đội). Chưa có trận nào được ghi nên bảng còn trống.</p>
+      (đủ 25 game cùng đội và đã liên kết Riot ID).</p>
     <table>
       <thead><tr><th>#</th><th>Thành viên</th><th>Tướng tủ</th><th>Game</th><th>Tỉ lệ thắng</th><th>KDA</th></tr></thead>
-      <tbody><tr><td colspan="6" class="muted" style="text-align:center;padding:26px">
-        Chưa có ai mở stats — đủ 25 game cùng đội là tự lên bảng.</td></tr></tbody>
+      <tbody id="phongDoBody"><tr><td colspan="6" class="muted" style="text-align:center;padding:26px">
+        Chưa có ai mở stats trên trang — đủ 25 game cùng đội và liên kết Riot ID là tự lên bảng.</td></tr></tbody>
     </table>
   </section>
 
@@ -363,16 +379,17 @@ footer .wrap{display:grid;gap:10px}
     <div class="sec-head"><span class="tag">Checkpoint 03</span>
       <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3165.png" alt="Quỷ Thư Morello" data-tip="Danh bạ — Quỷ Thư Morello"> Danh bạ</h2></div>
     <p class="sec-desc">Đủ 5 game cùng đội là tự vào danh bạ, đủ 25 game là mở full stats.
-      Trước mốc 25 chỉ hiện tiến độ, chưa hiện số.</p>
-    <div class="empty"><p class="big">0</p>
-      <p>Đội chưa có thành viên nào được ghi. Chơi cùng nhau đủ <b>5 game</b> là tự có tên ở đây.</p></div>
+      Trước mốc 25 chỉ hiện tiến độ, chưa hiện stats.</p>
+    <p class="updated-line" id="publicUpdated">Đang đọc dữ liệu đội…</p>
+    <div id="danhBaBox"><div class="empty"><p class="big">0</p>
+      <p>Chưa có dữ liệu đội trên trang. Chơi cùng nhau đủ <b>5 game</b> là tự có tên ở đây.</p></div></div>
   </section>
 
   <section class="block" id="tin-cau-bang">
     <div class="sec-head"><span class="tag">Checkpoint 04</span>
       <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/2052.png" alt="Poro Snack" data-tip="Tin cầu băng — cho poro ăn miếng snack"> Tin cầu băng</h2></div>
-    <p class="sec-desc">Tin mới của đội: thành viên mới vào đội, người vừa mở stats, kèo custom tối nay.</p>
-    <div class="empty"><p>Chưa có tin nào. Có biến trên cầu là tin tự lên đây.</p></div>
+    <p class="sec-desc">Lịch sử trận gần nhất của người đã mở full stats, kèm tướng, K/D/A, đồ, phép và lõi đã chọn.</p>
+    <div id="tinBox"><div class="empty"><p>Chưa có lịch sử trận nào trên trang. Người đủ 25 game và đã liên kết Riot ID sẽ có trận hiện ở đây.</p></div></div>
   </section>
 
   <section class="block" id="build-do-loi">
@@ -636,6 +653,132 @@ $('splitBtn').onclick = chiaDoi
 $('shuffleBtn').onclick = chiaDoi
 $('clearBtn').onclick = () => { players = []; note.textContent = ''; ve() }
 ve()
+
+// ===== dữ liệu đội từ data/public.json =====
+// Bot xuất file này sau mỗi lần ghi trận/link/chạm mốc. Chưa có file thì
+// trang giữ nguyên trạng thái trống ở trên, không tự chế tên hay số liệu.
+const soThat = (v, macDinh = 0) => Number.isFinite(Number(v)) ? Number(v) : macDinh
+const iconTuong = ten => /^[A-Za-z0-9]+$/.test(ten || '')
+  ? `<img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/${ten}.png" alt="${esc(ten)}" data-tip="${esc(ten)}">`
+  : ''
+const ngayGio = iso => {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit',
+    day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
+function veDuLieuDoi(data) {
+  const totals = data.totals || {}
+  const members = Array.isArray(data.members) ? data.members : []
+  const progress = Array.isArray(data.progress) ? data.progress : []
+  const live = Array.isArray(data.live_games) ? data.live_games : []
+  const recent = Array.isArray(data.recent_matches) ? data.recent_matches : []
+
+  $('statMembers').textContent = soThat(totals.members, members.length)
+  $('statLive').textContent = soThat(totals.live_players, live.length)
+  $('statGames').textContent = soThat(totals.games_tracked,
+    progress.reduce((tong, p) => tong + soThat(p.games), 0))
+  $('publicUpdated').textContent = data.updated_at
+    ? `Dữ liệu đội cập nhật lúc ${ngayGio(data.updated_at)} (GMT+7).`
+    : 'Chưa có lần cập nhật dữ liệu đội nào.'
+
+  $('liveBox').innerHTML = live.length
+    ? `<div class="grid grid-3">${live.map(p => `
+        <article class="card">
+          <h3>${iconTuong(p.champ)} ${esc(p.name || '')}</h3>
+          <p>${p.riot_id ? esc(p.riot_id) + ' · ' : ''}${p.champ ? esc(p.champ) : 'Đang trong trận'}${
+            p.minutes != null ? ` · ${soThat(p.minutes)} phút` : ''}${
+            p.k != null ? ` · ${soThat(p.k)}/${soThat(p.d)}/${soThat(p.a)}` : ''}</p>
+        </article>`).join('')}</div>`
+    : `<div class="empty"><p class="big">0</p>
+         <p>Hiện không thấy ai đang giao tranh theo dữ liệu trên trang.</p></div>`
+
+  const phongDo = members.filter(m => m.stats)
+    .sort((a, b) => soThat(b.stats.winrate) - soThat(a.stats.winrate)
+      || soThat(b.stats.kda) - soThat(a.stats.kda)
+      || soThat(b.games) - soThat(a.games))
+  $('phongDoBody').innerHTML = phongDo.length
+    ? phongDo.map((m, i) => `<tr>
+        <td>${i + 1}</td>
+        <td><b>${esc(m.name || '')}</b>${m.riot_id ? `<br><span class="muted">${esc(m.riot_id)}</span>` : ''}</td>
+        <td>${iconTuong(m.stats.main_champ)} ${esc(m.stats.main_champ || '—')}</td>
+        <td>${soThat(m.games)}</td>
+        <td>${soThat(m.stats.winrate).toFixed(1)}%</td>
+        <td>${soThat(m.stats.kda).toFixed(2)}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="6" class="muted" style="text-align:center;padding:26px">
+         Chưa có ai mở stats trên trang — đủ 25 game cùng đội và liên kết Riot ID là tự lên bảng.</td></tr>`
+
+  const theThanhVien = m => {
+    const games = soThat(m.games)
+    const phanTram = Math.min(100, Math.max(0, soThat(m.progress_percent,
+      Math.min(games, 25) / 25 * 100)))
+    const moc = m.stats
+      ? `Đã mở full stats · thắng ${soThat(m.stats.winrate).toFixed(1)}% · KDA ${soThat(m.stats.kda).toFixed(2)}`
+      : games >= 25
+        ? 'Đủ 25 game, chờ liên kết Riot ID để hiện stats'
+        : `Còn ${Math.max(0, 25 - games)} game nữa mở full stats`
+    const badges = Array.isArray(m.badges) ? m.badges : []
+    return `<article class="card">
+      <h3>${m.stats ? iconTuong(m.stats.main_champ) : ''} ${esc(m.name || '')}</h3>
+      <p>${m.riot_id ? esc(m.riot_id) + ' · ' : ''}${games} game đã ghi${
+        m.joined_at ? ` · vào đội ${esc(m.joined_at)}` : ''}</p>
+      <div class="progress-track"><div class="progress-fill" style="width:${phanTram}%"></div></div>
+      <p>${Math.min(games, 25)}/25 game · ${moc}</p>
+      ${badges.length ? `<p class="member-meta">${badges.map(b =>
+        `<span class="chip${b.includes('full stats') ? ' gold' : ''}">${esc(b)}</span>`).join('')}</p>` : ''}
+    </article>`
+  }
+  const dangCay = progress.filter(p => !p.is_member)
+  $('danhBaBox').innerHTML = (members.length || dangCay.length)
+    ? `${members.length ? `<div class="grid grid-3">${members.map(theThanhVien).join('')}</div>` : ''}
+       ${dangCay.length ? `<h3 style="margin:28px 0 14px">Đang cày vào đội</h3>
+         <div class="grid grid-3">${dangCay.map(p => `<article class="card">
+           <h3>${esc(p.name || '')}</h3>
+           <p>${soThat(p.games)}/5 game · còn ${Math.max(0, 5 - soThat(p.games))} game nữa vào danh bạ</p>
+           <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, soThat(p.games) / 5 * 100)}%"></div></div>
+         </article>`).join('')}</div>` : ''}`
+    : `<div class="empty"><p class="big">0</p>
+         <p>Chưa có thành viên nào trên trang. Chơi cùng nhau đủ <b>5 game</b> là tự có tên ở đây.</p></div>`
+
+  $('tinBox').innerHTML = recent.length
+    ? `<div class="match-list">${recent.map(tran => `
+        <article class="match-card">
+          <div class="match-head">
+            <b>${esc(tran.mode || 'ARAM')}</b>
+            ${tran.played_at ? `<span class="muted">${esc(ngayGio(tran.played_at))}</span>` : ''}
+            ${tran.minutes ? `<span class="muted">${soThat(tran.minutes)} phút</span>` : ''}
+            ${tran.match_id ? `<span class="muted">Mã trận ${esc(tran.match_id)}</span>` : ''}
+          </div>
+          ${(Array.isArray(tran.players) ? tran.players : []).map(p => `
+            <div class="player-line">
+              ${iconTuong(p.champ)}
+              <div class="who">
+                <b>${esc(p.name || '')}</b>
+                ${p.riot_id ? `<span class="muted"> · ${esc(p.riot_id)}</span>` : ''}
+                <p class="detail">${p.champ ? esc(p.champ) + ' · ' : ''}${soThat(p.k)}/${soThat(p.d)}/${soThat(p.a)} · ${soThat(p.cs)} CS${
+                  p.damage ? ` · ${soThat(p.damage).toLocaleString('vi-VN')} sát thương` : ''}</p>
+                ${Array.isArray(p.items) && p.items.length
+                  ? `<p class="detail">Đồ: ${p.items.map(esc).join(', ')}</p>` : ''}
+                ${Array.isArray(p.spells) && p.spells.length
+                  ? `<p class="detail">Phép: ${p.spells.map(esc).join(', ')}</p>` : ''}
+                ${Array.isArray(p.augments) && p.augments.length
+                  ? `<p class="detail">Lõi: ${p.augments.map(esc).join(', ')}</p>` : ''}
+              </div>
+              <span class="result ${p.won ? 'win' : 'loss'}">${p.won ? 'Thắng' : 'Thua'}</span>
+            </div>`).join('')}
+        </article>`).join('')}</div>`
+    : `<div class="empty"><p>Chưa có lịch sử trận nào trên trang. Người đủ 25 game và đã liên kết Riot ID sẽ có trận hiện ở đây.</p></div>`
+}
+
+fetch('data/public.json', { cache: 'no-cache' })
+  .then(r => { if (!r.ok) throw new Error('chua co du lieu'); return r.json() })
+  .then(veDuLieuDoi)
+  .catch(() => {
+    $('publicUpdated').textContent =
+      'Chưa có dữ liệu đội được đăng lên trang.'
+  })
 
 // ===== build do & loi Mayhem (checkpoint 05) =====
 // So lieu patch 26.24 lay tu Mayhem:Meta ngay 30/12/2026, du 173/173 tuong.

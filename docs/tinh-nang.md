@@ -5,8 +5,9 @@ riêng; repo này giữ bản tĩnh, code bot với tài liệu.
 
 ## Trang cộng đồng
 
-- Hero cầu băng, giới thiệu nhóm, danh bạ thành viên, bảng xếp hạng theo
-  winrate/KDA.
+- Hero cầu băng, giới thiệu nhóm, danh bạ thành viên + tiến độ, bảng
+  phong độ theo winrate/KDA và lịch sử trận gần nhất, đọc từ
+  `data/public.json` do bot đẩy lên. Chưa có dữ liệu thì để trống.
 - Custom: nhập tên, phòng chờ, ghim người vào đội Xanh/Đỏ, chia ngẫu
   nhiên đủ hai đội (đã ghim thì không bị bốc lại), chia lại/xóa hết được.
 - Thẻ profile (chỉ trên Discord, gõ `/profile`): Riot ID, tiến độ, ngày
@@ -33,16 +34,20 @@ Mấy cái này chưa có thật nên track tự động đầu-cuối chưa tes
 
 ## Trong repo này
 
-- `index.html`: bản tĩnh 1 file, mở bằng trình duyệt là xem được. Chia đội
-  Custom, nhạc với tra build chạy thật; thành viên/xếp hạng là mẫu trống
-  vì chưa nối dữ liệu, không bịa tên hay số liệu.
+- `index.html`: bản tĩnh 1 file. Chia đội Custom, nhạc với tra build
+  chạy thật; thành viên/phong độ/lịch sử đọc từ `data/public.json`,
+  chưa có dữ liệu thì hiện trống, không bịa tên hay số liệu.
+- `data/public.json`: bản dữ liệu công khai đã lọc cho trang đọc, bot tự
+  đẩy lên qua GitHub API khi máy chạy bot có `GITHUB_TOKEN`. Chỉ người
+  đủ 25 game đã link Riot ID mới có stats/lịch sử trong file.
 - `bot/discord_bot.py`: bot discord.py, `/profile` trả embed hồ sơ, mốc
-  5 game chào trong kênh, mốc 25 game DM riêng, `!track` để admin track
-  tay test mốc. Token đọc từ
-  `DISCORD_TOKEN`, dữ liệu để trong RAM nên khởi động lại là trống.
+  5 game chào trong kênh, mốc 25 game DM riêng, `/link` gắn Riot ID để
+  tự quét trận, `!track` để admin track tay test mốc. Token đọc từ
+  `DISCORD_TOKEN`, hồ sơ lưu ở `bot/data/profiles.json` nên khởi động
+  lại không mất.
 
 ## Chưa làm
 
-- Nối dữ liệu thật (DB/Riot API) cho trang tĩnh và bot.
-- Bot token + Riot ID thật để track tự động.
-- Test bot chạy thật trong server của đội.
+- Cấp `GITHUB_TOKEN` thật cho máy chạy bot để dữ liệu tự lên trang
+  (chưa cấp thì `/health` báo chưa bật, trang giữ bản trống).
+- Test bot chạy thật đầu-cuối trong server của đội với token/khóa thật.
