@@ -65,6 +65,13 @@ nav.tabs button{appearance:none;border:1px solid transparent;background:transpar
 nav.tabs button:hover{color:var(--gold)}
 nav.tabs button.on{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03231d}
 @media(max-width:640px){nav.tabs{margin-left:0;width:100%}nav.tabs button{flex:1;padding:10px 6px}}
+/* thanh chỉnh âm lượng nhạc Custom nằm trên header, màu vàng */
+.header-vol{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0;
+  color:var(--gold);font-size:13.5px;font-weight:700;white-space:nowrap}
+.header-vol input[type=range]{width:104px;flex:0 0 auto;accent-color:var(--gold);cursor:pointer}
+.header-vol .vol-num{width:42px;flex:0 0 42px;text-align:right;color:var(--gold);
+  font-variant-numeric:tabular-nums}
+@media(max-width:640px){.header-vol{margin-left:auto}.header-vol input[type=range]{width:84px}}
 
 /* ===== hero khung vát góc ===== */
 .hero-frame{margin-top:34px;padding:1px;background:linear-gradient(120deg,var(--teal),var(--line) 45%,var(--orange));
@@ -180,12 +187,9 @@ tr:last-child td{border-bottom:none}
 .custom-box{margin-top:26px;border:1px solid var(--line);padding:26px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--card2) 95%,transparent),color-mix(in srgb,var(--card) 95%,transparent));
   clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px))}
-.music-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-.now-playing{flex:1;min-width:220px;color:var(--muted);font-size:14px}
-.now-playing b{color:var(--teal);font-weight:700}
+.music-row{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.music-hint{flex:1;min-width:0;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
 #musicPlayer{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.music-vol{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
-.music-vol input[type=range]{width:110px;accent-color:var(--teal)}
 .add-row{display:flex;gap:10px;flex-wrap:wrap}
 .add-row input[type=text]{flex:1;min-width:220px;padding:13px 16px;border:1px solid var(--line);
   background:var(--bg2);color:var(--text);font-size:16px;
@@ -288,6 +292,10 @@ footer .wrap{display:grid;gap:10px}
       <button type="button" data-go="home" class="on">Trang chủ</button>
       <button type="button" data-go="custom">Custom</button>
     </nav>
+    <label class="header-vol">Âm lượng
+      <input type="range" id="musicVolume" min="0" max="100" step="1" value="70" aria-label="Âm lượng nhạc Custom">
+      <span class="vol-num" id="musicVolumeNum">70%</span>
+    </label>
   </div>
 </header>
 
@@ -442,11 +450,8 @@ footer .wrap{display:grid;gap:10px}
 
   <div class="custom-box">
     <div class="music-row">
-      <p class="now-playing" id="nowPlaying">Nhạc Custom: <b>Howling Abyss — Champion Select</b></p>
-      <label class="music-vol" data-tip="Chỉnh âm lượng nhạc Custom, trang nhớ mức đã chỉnh">Âm lượng
-        <input type="range" id="musicVolume" min="0" max="100" step="1" value="70" aria-label="Âm lượng nhạc Custom">
-      </label>
-      <button class="btn btn-sm" id="musicToggle" type="button" aria-pressed="true" data-tip="Bật/tắt nhạc nền chọn tướng khi ở mục Custom">Âm thanh: Bật</button>
+      <p class="music-hint" id="musicHint" hidden></p>
+      <button class="btn btn-sm" id="musicToggle" type="button" aria-pressed="true">Âm thanh: Bật</button>
     </div>
     <div id="musicPlayer" aria-hidden="true"></div>
 
@@ -907,12 +912,11 @@ $('buildGrid').addEventListener('click', e => {
   $(id).addEventListener('input', veBuild))
 veBuild()
 
-// ===== nhạc Custom: 1 bài full Howling Abyss — Champion Select =====
-// Phát bằng trình phát YouTube ẩn (bản Updated Client, ~3:37), tự phát khi
-// vào mục Custom, hết bài lặp lại, rời mục thì dừng. Âm lượng chỉnh bằng
-// thanh trượt cạnh tên bài và được nhớ cho lần sau.
+// ===== nhạc Custom: 1 bài full, tự phát khi vào Custom, hết bài lặp lại =====
+// Phát bằng trình phát YouTube ẩn, rời mục Custom thì dừng, không hiện tên bài.
+// Âm lượng chỉnh bằng thanh vàng trên header, mức đã chỉnh hiện cạnh thanh
+// và được nhớ cho lần sau.
 const MUSIC_VIDEO = 'zF2MtrHuw5M'
-const MUSIC_TITLE = 'Howling Abyss — Champion Select'
 let ytPlayer = null, ytReady = false, ytDangTai = false
 let soundOn = true, inCustom = false, muonPhat = false
 let amLuong = 70
@@ -921,9 +925,11 @@ try {
   if (!isNaN(luu)) amLuong = Math.min(100, Math.max(0, luu))
 } catch (e) {}
 $('musicVolume').value = amLuong
-function veTenBai(dangPhat) {
-  $('nowPlaying').innerHTML = (dangPhat ? 'Đang phát: ' : 'Nhạc Custom: ') +
-    '<b>' + esc(MUSIC_TITLE) + '</b>'
+function veAmLuong() { $('musicVolumeNum').textContent = amLuong + '%' }
+veAmLuong()
+function nhacHint(chu) {
+  $('musicHint').textContent = chu || ''
+  $('musicHint').hidden = !chu
 }
 function apAmLuong() {
   if (!ytReady) return
@@ -951,15 +957,12 @@ window.onYouTubeIframeAPIReady = function () {
         if (inCustom && soundOn && muonPhat) phatNhac()
       },
       onStateChange: e => {
-        if (e.data === YT.PlayerState.PLAYING) veTenBai(true)
-        else if (e.data === YT.PlayerState.PAUSED && inCustom) veTenBai(false)
+        if (e.data === YT.PlayerState.PLAYING) nhacHint('')
         else if (e.data === YT.PlayerState.ENDED && inCustom && soundOn) {
           ytPlayer.seekTo(0); ytPlayer.playVideo() // hết bài lặp lại từ đầu
         }
       },
-      onError: () => {
-        $('nowPlaying').textContent = 'Nhạc Custom chưa phát được, thử chạm lại vào mục Custom.'
-      }
+      onError: () => nhacHint('Nhạc chưa phát được, thử chạm lại vào mục Custom.')
     }
   })
 }
@@ -973,13 +976,13 @@ function phatNhac() {
   setTimeout(() => {
     if (inCustom && soundOn && ytReady &&
         ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING)
-      $('nowPlaying').innerHTML = 'Chạm vào trang để bật nhạc: <b>' + esc(MUSIC_TITLE) + '</b>'
+      nhacHint('Chạm vào trang để bật nhạc.')
   }, 1500)
 }
 function dungNhac() {
   muonPhat = false
   if (ytReady) { try { ytPlayer.pauseVideo() } catch (e) {} }
-  veTenBai(false)
+  nhacHint('')
 }
 // vào thẳng link #custom mà trình duyệt chặn phát tiếng thì chạm/gõ phím lần đầu là nhạc lên
 ;['pointerdown', 'keydown'].forEach(ev =>
@@ -990,6 +993,7 @@ function dungNhac() {
   }, { passive: true }))
 $('musicVolume').addEventListener('input', e => {
   amLuong = Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0))
+  veAmLuong()
   try { localStorage.setItem('aram-music-volume', amLuong) } catch (err) {}
   apAmLuong()
   if (inCustom && soundOn && amLuong > 0 && ytReady &&
