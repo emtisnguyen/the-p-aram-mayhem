@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T02:46:17.294268+07:00",
+  "updated_at": "2026-12-31T03:08:47.194924+07:00",
   "totals": {
     "profiles_tracked": 1,
     "members": 0,
@@ -8,7 +8,7 @@
     "linked": 1,
     "stats_visible": 0,
     "games_tracked": 0,
-    "live_players": 1,
+    "live_players": 0,
     "recent_matches": 0
   },
   "progress": [
@@ -24,21 +24,6 @@
     }
   ],
   "members": [],
-  "live_games": [
-    {
-      "name": "anhbachacu",
-      "riot_id": "3mtizkoniz#1402",
-      "champ": "Karma",
-      "mode": "ARAM Mayhem",
-      "queue_id": 2400,
-      "map": "",
-      "map_id": 12,
-      "game_id": "1687946530",
-      "team_id": 200,
-      "started_at": "2026-12-31T02:44:07.030000+07:00",
-      "teammates": [],
-      "roommates": []
-    }
-  ],
+  "live_games": [],
   "recent_matches": []
 }
