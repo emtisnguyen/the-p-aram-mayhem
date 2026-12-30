@@ -956,7 +956,14 @@ _synced = False
 async def on_ready():
     global _synced
     if not _synced:
-        await bot.tree.sync()  # đăng ký mấy slash command với Discord
+        # sync theo từng server bot đang ở cho lệnh hiện ngay,
+        # sync global chờ Discord cập nhật lâu lắm
+        for guild in bot.guilds:
+            bot.tree.copy_global_to(guild=guild)
+            try:
+                await bot.tree.sync(guild=guild)
+            except discord.HTTPException as loi:
+                print(f"Sync lệnh cho server {guild.name} bị lỗi: {loi}")
         _synced = True
     print(f"Bot online: {bot.user}")
 
