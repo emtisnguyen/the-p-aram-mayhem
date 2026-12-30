@@ -1,17 +1,28 @@
 {
   "version": 1,
-  "updated_at": null,
+  "updated_at": "2026-12-31T00:34:16.446600+07:00",
   "totals": {
-    "profiles_tracked": 0,
+    "profiles_tracked": 1,
     "members": 0,
-    "waiting": 0,
-    "linked": 0,
+    "waiting": 1,
+    "linked": 1,
     "stats_visible": 0,
     "games_tracked": 0,
     "live_players": 0,
     "recent_matches": 0
   },
-  "progress": [],
+  "progress": [
+    {
+      "name": "anhbachacu",
+      "games": 0,
+      "is_member": false,
+      "linked": true,
+      "stats_visible": false,
+      "next_milestone": 5,
+      "remaining_games": 5,
+      "progress_percent": 0
+    }
+  ],
   "members": [],
   "live_games": [],
   "recent_matches": []
