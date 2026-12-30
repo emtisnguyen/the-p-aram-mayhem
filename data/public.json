@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T02:02:47.328949+07:00",
+  "updated_at": "2026-12-31T02:20:47.234521+07:00",
   "totals": {
     "profiles_tracked": 1,
     "members": 0,
@@ -8,7 +8,7 @@
     "linked": 1,
     "stats_visible": 0,
     "games_tracked": 0,
-    "live_players": 1,
+    "live_players": 0,
     "recent_matches": 0
   },
   "progress": [
@@ -24,21 +24,6 @@
     }
   ],
   "members": [],
-  "live_games": [
-    {
-      "name": "anhbachacu",
-      "riot_id": "3mtizkoniz#1402",
-      "champ": "Jhin",
-      "mode": "ARAM Mayhem",
-      "queue_id": 2400,
-      "map": "",
-      "map_id": 12,
-      "game_id": "1687934237",
-      "team_id": 100,
-      "started_at": "2026-12-31T02:01:49.204000+07:00",
-      "teammates": [],
-      "roommates": []
-    }
-  ],
+  "live_games": [],
   "recent_matches": []
 }
