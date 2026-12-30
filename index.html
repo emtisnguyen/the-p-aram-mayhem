@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The P-ARAM Mayhem — Howling Abyss Crew</title>
-<meta name="description" content="The P-ARAM Mayhem: cộng đồng ARAM trên một cây cầu — ai đang giao tranh, phong độ, danh bạ, Discord và chia custom.">
+<meta name="description" content="The P-ARAM Mayhem: cộng đồng ARAM trên một cây cầu — ai đang giao tranh, phong độ, danh bạ và chia custom.">
 <style>
 :root{
   --bg:#04101e; --bg2:#081a2e; --card:#0a2138; --card2:#0d2a47;
@@ -105,7 +105,7 @@ nav.tabs button.on{background:linear-gradient(135deg,var(--teal),var(--teal2));c
 .hero-stats .k{margin-top:5px;font-size:12.5px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700}
 @media(max-width:560px){.hero-stats div{padding:14px}.hero-stats .v{font-size:26px}}
 
-/* ===== checkpoint 01-06 ===== */
+/* ===== checkpoint 01-05 ===== */
 .checkpoints{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
 @media(max-width:980px){.checkpoints{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:520px){.checkpoints{grid-template-columns:1fr}}
@@ -203,7 +203,7 @@ tr:last-child td{border-bottom:none}
 .hint{color:var(--muted);font-size:14px;margin-top:14px}
 
 
-/* ===== build do & loi mayhem (checkpoint 06) ===== */
+/* ===== build do & loi mayhem (checkpoint 05) ===== */
 .build-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .build-tools input[type=search],.build-tools select{padding:12px 15px;border:1px solid var(--line);
   background:var(--bg2);color:var(--text);font-size:15.5px;font-family:inherit;
@@ -268,7 +268,6 @@ footer .wrap{display:grid;gap:10px}
     </a>
     <nav class="tabs" aria-label="Kênh chính">
       <button type="button" data-go="home" class="on">Trang chủ</button>
-      <button type="button" data-go="discord">Discord</button>
       <button type="button" data-go="custom">Custom</button>
     </nav>
   </div>
@@ -308,36 +307,29 @@ footer .wrap{display:grid;gap:10px}
       <p>Ai đang ở trên cầu ngay lúc này, trận nào đang cháy.</p>
       <p class="go">Xem trận đang chạy →</p>
     </button>
-    <button type="button" class="cp" data-go="discord">
-      <p class="no">CHECKPOINT 02</p>
-      <p class="ic"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Seraphine.png" alt="Seraphine"></p>
-      <h3>Discord</h3>
-      <p>Chơi cùng nhau là tự vào đội, bot báo mốc và trả thẻ hồ sơ.</p>
-      <p class="go">Qua kênh Discord →</p>
-    </button>
     <button type="button" class="cp" data-scroll="phong-do">
-      <p class="no">CHECKPOINT 03</p>
+      <p class="no">CHECKPOINT 02</p>
       <p class="ic"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/2065.png" alt="Vương Miện Shurelya"></p>
       <h3>Phong độ</h3>
       <p>Ai đang cháy máy gánh team, ai cần được kéo rank cầu băng.</p>
       <p class="go">Xem bảng phong độ →</p>
     </button>
     <button type="button" class="cp" data-scroll="danh-ba">
-      <p class="no">CHECKPOINT 04</p>
+      <p class="no">CHECKPOINT 03</p>
       <p class="ic"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3165.png" alt="Quỷ Thư Morello"></p>
       <h3>Danh bạ</h3>
       <p>Toàn bộ anh em trong đội, đủ mốc là tự có tên ở đây.</p>
       <p class="go">Mở danh bạ →</p>
     </button>
     <button type="button" class="cp" data-scroll="tin-cau-bang">
-      <p class="no">CHECKPOINT 05</p>
+      <p class="no">CHECKPOINT 04</p>
       <p class="ic"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/2052.png" alt="Poro Snack"></p>
       <h3>Tin cầu băng</h3>
       <p>Thành viên mới, người vừa mở stats, kèo custom tối nay.</p>
       <p class="go">Xem tin mới →</p>
     </button>
     <button type="button" class="cp" data-scroll="build-do-loi">
-      <p class="no">CHECKPOINT 06</p>
+      <p class="no">CHECKPOINT 05</p>
       <p class="ic"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png" alt="Vô Cực Kiếm"></p>
       <h3>Build đồ &amp; lõi</h3>
       <p>Core build, đồ phổ biến và lõi Mayhem cho cả 173 tướng, patch 26.24.</p>
@@ -356,7 +348,7 @@ footer .wrap{display:grid;gap:10px}
   </section>
 
   <section class="block" id="phong-do">
-    <div class="sec-head"><span class="tag">Checkpoint 03</span>
+    <div class="sec-head"><span class="tag">Checkpoint 02</span>
       <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/2065.png" alt="Vương Miện Shurelya" data-tip="Phong độ — Vương Miện Shurelya"> Phong độ</h2></div>
     <p class="sec-desc">Xếp theo tỉ lệ thắng với KDA, tính cho người đã mở full stats
       (đủ 25 game cùng đội). Chưa có trận nào được ghi nên bảng còn trống.</p>
@@ -368,7 +360,7 @@ footer .wrap{display:grid;gap:10px}
   </section>
 
   <section class="block" id="danh-ba">
-    <div class="sec-head"><span class="tag">Checkpoint 04</span>
+    <div class="sec-head"><span class="tag">Checkpoint 03</span>
       <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3165.png" alt="Quỷ Thư Morello" data-tip="Danh bạ — Quỷ Thư Morello"> Danh bạ</h2></div>
     <p class="sec-desc">Đủ 5 game cùng đội là tự vào danh bạ, đủ 25 game là mở full stats.
       Trước mốc 25 chỉ hiện tiến độ, chưa hiện số.</p>
@@ -377,14 +369,14 @@ footer .wrap{display:grid;gap:10px}
   </section>
 
   <section class="block" id="tin-cau-bang">
-    <div class="sec-head"><span class="tag">Checkpoint 05</span>
+    <div class="sec-head"><span class="tag">Checkpoint 04</span>
       <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/2052.png" alt="Poro Snack" data-tip="Tin cầu băng — cho poro ăn miếng snack"> Tin cầu băng</h2></div>
     <p class="sec-desc">Tin mới của đội: thành viên mới vào đội, người vừa mở stats, kèo custom tối nay.</p>
     <div class="empty"><p>Chưa có tin nào. Có biến trên cầu là tin tự lên đây.</p></div>
   </section>
 
   <section class="block" id="build-do-loi">
-    <div class="sec-head"><span class="tag">Checkpoint 06</span>
+    <div class="sec-head"><span class="tag">Checkpoint 05</span>
       <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png" alt="Vô Cực Kiếm" data-tip="Build đồ &amp; lõi — Vô Cực Kiếm"> Build đồ &amp; lõi Mayhem</h2></div>
     <p class="sec-desc">Tra nhanh trước khi vào trận: core build 3 món, đồ phổ biến, đồ đầu, giày,
       phép bổ trợ, lõi được pick nhiều nhất và lõi thắng cao nhất của từng tướng.
@@ -416,70 +408,6 @@ footer .wrap{display:grid;gap:10px}
       Tỉ lệ pick/thắng là số của Mayhem:Meta — trang khác có thể lệch vì mẫu trận khác nhau, không trộn số.
       Icon tướng/đồ/phép từ Data Dragon 16.24.1 của Riot, icon lõi từ Mayhem:Meta.
       Lõi thắng cao nhất tính trên lõi có từ 100 game trở lên theo nguồn.</p>
-  </section>
-</div>
-
-<!-- ================= DISCORD ================= -->
-<div class="view" id="view-discord">
-  <div class="page-title">
-    <h2>Kênh <span>Discord</span></h2>
-    <p>Cứ vào chơi cùng đội là hệ thống tự ghi, hồ sơ mở dần theo số game.</p>
-  </div>
-
-  <section class="block" style="padding-top:34px">
-    <div class="grid grid-3">
-      <div class="card milestone">
-        <div class="num">5</div>
-        <div><h3>Đủ 5 game — vào đội</h3>
-          <p>Đủ 5 game cùng đội là tự vào danh bạ thành viên,
-             bot Discord nhắn một câu chào mừng trong kênh.</p></div>
-      </div>
-      <div class="card milestone gold">
-        <div class="num">25</div>
-        <div><h3>Đủ 25 game — mở stats</h3>
-          <p>Thêm 20 game nữa là mở full stats: tỉ lệ thắng, KDA, tướng tủ,
-             đồ hay lên, mấy trận gần nhất. Trước đó chỉ hiện tiến độ.
-             Bot cũng báo mốc này luôn.</p></div>
-      </div>
-      <div class="card milestone">
-        <div class="num"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Seraphine.png" alt="Seraphine" data-tip="Discord — Seraphine"></div>
-        <div><h3>Thẻ hồ sơ trên Discord</h3>
-          <p>Thẻ hồ sơ chỉ xem trên Discord: gõ <b>!profile</b> là bot trả thẻ —
-             tỉ lệ thắng, KDA, tướng tủ, kết quả mấy trận gần nhất.
-             Chưa nối Riot ID thì chưa hiện stats.</p></div>
-      </div>
-    </div>
-    <div class="sec-head" style="margin-top:42px"><span class="tag">Liên kết ID tự động</span>
-      <h2>Liên kết Discord — Riot</h2></div>
-    <p class="sec-desc">Liên kết một lần là hệ thống tự ghi đúng tài khoản Riot của bạn,
-       không phải gõ Riot ID bằng tay.</p>
-    <div class="grid grid-3">
-      <div class="card milestone">
-        <div class="num">1</div>
-        <div><h3>Nối Riot vào Discord</h3>
-          <p>Mở Discord, vào <b>Cài đặt người dùng &gt; Kết nối &gt; Riot Games</b>
-             rồi đăng nhập tài khoản Riot của bạn ở đó.</p></div>
-      </div>
-      <div class="card milestone gold">
-        <div class="num">2</div>
-        <div><h3>Bấm Liên kết Discord</h3>
-          <p>Bấm <b>Liên kết Discord</b> và ủy quyền cho hệ thống đọc
-             tài khoản Discord cùng kết nối Riot bạn vừa nối.</p></div>
-      </div>
-      <div class="card milestone">
-        <div class="num">3</div>
-        <div><h3>Tự lấy Riot ID</h3>
-          <p>Hệ thống tự lấy Riot ID từ kết nối đó — không cần nhập tay.
-             Chưa liên kết thì chưa hiện stats.</p></div>
-      </div>
-    </div>
-    <div class="empty" style="margin-top:22px">
-      <p><b>Đã có server</b> — bấm nút dưới để vào chơi cùng đội.</p>
-      <p style="margin-top:18px">
-        <a class="btn btn-teal" href="https://discord.gg/2qQNRZbsD"
-           target="_blank" rel="noopener noreferrer">Vào server</a>
-      </p>
-    </div>
   </section>
 </div>
 
@@ -576,12 +504,12 @@ addEventListener('scroll', () => {
 }, { passive: true })
 addEventListener('resize', veNen)
 
-// ===== chuyển kênh: Trang chủ / Discord / Custom =====
+// ===== chuyển kênh: Trang chủ / Custom =====
 const $ = id => document.getElementById(id)
 let view = 'home'
 function moKenh(ten, cuonLenDau = true) {
   view = ten
-  for (const v of ['home', 'discord', 'custom'])
+  for (const v of ['home', 'custom'])
     $('view-' + v).classList.toggle('on', v === ten)
   document.querySelectorAll('nav.tabs button').forEach(b =>
     b.classList.toggle('on', b.dataset.go === ten))
@@ -709,7 +637,7 @@ $('shuffleBtn').onclick = chiaDoi
 $('clearBtn').onclick = () => { players = []; note.textContent = ''; ve() }
 ve()
 
-// ===== build do & loi Mayhem (checkpoint 06) =====
+// ===== build do & loi Mayhem (checkpoint 05) =====
 // So lieu patch 26.24 lay tu Mayhem:Meta ngay 30/12/2026, du 173/173 tuong.
 // Moi tuong: [slug, ten, id Data Dragon, tier, [vai tro], thang%, pick%, so game,
 //   core[[[3 id do], pick, thang] x3], do pho bien[[id,pick,thang] x6],
@@ -890,9 +818,8 @@ $('musicToggle').onclick = () => {
   $('musicToggle').setAttribute('aria-pressed', soundOn)
   if (soundOn && inCustom) phatNhac(); else dungNhac()
 }
-// mở đúng kênh theo link (#discord / #custom), còn lại về trang chủ
-if (location.hash === '#discord') moKenh('discord')
-else if (location.hash === '#custom') moKenh('custom')
+// mở đúng kênh theo link (#custom), còn lại về trang chủ
+if (location.hash === '#custom') moKenh('custom')
 </script>
 </body>
 </html>

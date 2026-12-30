@@ -7,39 +7,42 @@ riêng; repo này giữ bản tĩnh, code bot với tài liệu.
 
 - Hero cầu băng, giới thiệu nhóm, danh bạ thành viên, bảng xếp hạng theo
   winrate/KDA.
-- Custom 5vs5: nhập tên, phòng chờ, ghim người vào đội Xanh/Đỏ, chia ngẫu
-  nhiên đủ 5 vs 5 (đã ghim thì không bị bốc lại), chia lại/xóa hết được.
-- Thẻ profile: winrate, KDA, K/D/A trung bình, tướng tủ, mấy trận gần nhất,
-  đồ đã lên trong lịch sử trận (di chuột xem chỉ số).
+- Custom: nhập tên, phòng chờ, ghim người vào đội Xanh/Đỏ, chia ngẫu
+  nhiên đủ hai đội (đã ghim thì không bị bốc lại), chia lại/xóa hết được.
+- Thẻ profile (chỉ trên Discord, gõ `/profile`): Riot ID, tiến độ, ngày
+  vào đội, huy hiệu; đủ 25 game mới hiện winrate, KDA, K/D/A trung bình,
+  CS trung bình, tướng tủ, đồ hay lên, tổng thời gian chơi, mấy trận
+  gần nhất kèm đồ/phép/lõi.
 - Nhạc Custom: 32 bài nhạc chọn tướng / nhạc map ARAM chính thức (Apple
   Music preview của League of Legends Music, ~30 giây/bài nối tiếp ~16 phút,
   mở đầu Howling Abyss — Champion Select, bài hai Bridge of Progress), thẻ
   audio ẩn phát trong cú chạm vào mục Custom, rời mục dừng, hết bài tự
   chuyển, có nút Bài tiếp + tên bài đang phát + nút Âm thanh bật/tắt.
-- Ảnh tướng/icon thật từ Data Dragon của Riot, không xài ảnh AI.
+- Ảnh tướng/icon thật từ Data Dragon của Riot.
 
 ## Track & mốc thành viên
 
 Chi tiết ở [co-che-track.md](co-che-track.md), tóm lại: chơi cùng đội là
-được track, 5 game vào danh bạ, 25 game mở full stats, bot Discord báo mốc
-và trả thẻ khi gõ `!profile`.
+được track, 5 game vào danh bạ (bot chào trong kênh), 25 game mở full stats
+(bot DM riêng, không nhắn kênh chung), gõ `/profile` là bot trả thẻ.
 
-Phần nối Discord cần webhook (bot gửi thông báo/thẻ profile vào kênh đội),
-bot token nếu muốn gõ lệnh trực tiếp, và Riot ID của từng người để đối chiếu
-lịch sử đấu. Mấy cái này chưa có thật nên track tự động đầu-cuối chưa test
-được, đừng tưởng nó chạy rồi nhé.
+Phần nối Discord cần bot token (để ở biến môi trường `DISCORD_TOKEN`,
+không ghi vào repo) và Riot ID của từng người để đối chiếu lịch sử đấu.
+Mấy cái này chưa có thật nên track tự động đầu-cuối chưa test được,
+đừng tưởng nó chạy rồi nhé.
 
 ## Trong repo này
 
 - `index.html`: bản tĩnh 1 file, mở bằng trình duyệt là xem được. Chia đội
-  5vs5 với nhạc Custom chạy thật; thành viên/xếp hạng/profile là mẫu trống
+  Custom, nhạc với tra build chạy thật; thành viên/xếp hạng là mẫu trống
   vì chưa nối dữ liệu, không bịa tên hay số liệu.
-- `bot/discord_bot.py`: bot discord.py, `!profile` trả embed hồ sơ, thông
-  báo mốc 5/25, `!track` để admin track tay test mốc. Token đọc từ
+- `bot/discord_bot.py`: bot discord.py, `/profile` trả embed hồ sơ, mốc
+  5 game chào trong kênh, mốc 25 game DM riêng, `!track` để admin track
+  tay test mốc. Token đọc từ
   `DISCORD_TOKEN`, dữ liệu để trong RAM nên khởi động lại là trống.
 
 ## Chưa làm
 
 - Nối dữ liệu thật (DB/Riot API) cho trang tĩnh và bot.
-- Webhook + Riot ID thật để track tự động.
+- Bot token + Riot ID thật để track tự động.
 - Test bot chạy thật trong server của đội.
