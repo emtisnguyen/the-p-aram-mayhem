@@ -27,7 +27,8 @@ Bản chạy thật của nhóm là một web space riêng, repo này để bả
   lõi/đồng đội (`/champion`, `/augments`, `/duo`, `/compare`), lịch sử
   đấu (`/history` lật trang chọn trận, `/detail` theo mã trận), trận
   đang chơi (`/ingame`, `/radar`), cả đội (`/leaderboard`, `/top`,
-  `/danhba`) và hệ thống (`/health`, `/tien-do`, `/ping`, `/help`).
+  `/danhba`), hệ thống (`/health`, `/tien-do`, `/ping`, `/help`) và
+  `/link` gắn Riot ID để bot tự track trận ARAM/Mayhem mới qua Riot API.
   Đủ 5 game bot chào mừng trong kênh, đủ 25 game bot **DM riêng** cho
   người đó (không nhắn kênh chung). Lệnh nào chưa có dữ liệu thì bot
   báo chưa có, không bịa số.
@@ -112,6 +113,24 @@ export DISCORD_CHANNEL_ID="123456789012345678"  # tùy chọn, xem dưới
 python bot/discord_bot.py
 ```
 
+Muốn bot tự track trận thì thêm khóa Riot API (lấy ở
+[developer.riotgames.com](https://developer.riotgames.com), khóa dev hết
+hạn sau 24 giờ) vào `.env` cùng chỗ với token:
+
+```
+RIOT_API_KEY=dan-khoa-riot-vao-day
+```
+
+Chưa set khóa thì bot vẫn chạy bình thường, chỉ là `/link` với quét trận
+tự động tạm tắt, `/health` sẽ báo chưa có khóa. Có khóa rồi, mỗi người gõ
+`/link Tên#TAG` một lần, bot tự quét trận ARAM/Mayhem mới của người đó
+mỗi 3 phút (chỉnh bằng `RIOT_POLL_MINUTES` trong `.env`) rồi ghi vào hồ
+sơ: thắng/thua, tướng, KDA, CS, đồ, lõi nếu có, sát thương, chống chịu,
+đồng đội, mã trận, giờ chơi. Trận chơi trước lúc link không tính vào mốc
+5/25, trận đã ghi không ghi trùng. Lưu ý nhỏ: ARAM thường lấy được qua
+Riot API, còn ARAM Mayhem Riot chưa mở cho API công khai (thường trả
+403) — bot vẫn hỏi cả hai, Riot mở lúc nào là track được lúc đó.
+
 `DISCORD_CHANNEL_ID` là kênh nhận thông báo thành viên mới (mốc 5 game),
 lấy bằng cách bật Developer Mode trong Discord rồi chuột phải vào kênh →
 Copy Channel ID. Không set thì bot nhắn ngay kênh đang gõ lệnh. Mốc
@@ -121,6 +140,7 @@ Bot online thì gõ `/help` trong server là thấy hết lệnh. Tất cả hi�
 công khai trong kênh, lệnh tra stats đều tag thêm thành viên để xem của
 người khác được:
 
+- `/link <Tên#TAG>` — gắn Riot ID, bot tự track trận mới từ lúc đó.
 - `/profile [thành viên]` — thẻ hồ sơ đầy đủ.
 - `/card [thành viên]` — thẻ gọn kèm tướng thường dùng.
 - `/stats [thành viên]` — phong độ mùa (winrate, KDA, CS, tướng tủ).
@@ -148,17 +168,17 @@ người khác được:
 - `/help` — bảng lệnh.
 
 Chưa đủ 25 game thì mấy lệnh tra stats chỉ hiện tiến độ, chưa liên kết
-Riot ID thì không hiện stats. Bot chưa nối Riot API nên `/ingame` với
-`/radar` hiện báo chưa có dữ liệu trận live, còn `/augments`, `/duo`,
-`/records`, `/detail` chỉ có số khi trận track có ghi lõi/đồng đội/sát
+Riot ID thì không hiện stats. Bot chưa nối dữ liệu trận live nên
+`/ingame` với `/radar` hiện báo chưa có, còn `/augments`, `/duo`,
+`/records`, `/detail` có số khi trận đã track có ghi lõi/đồng đội/sát
 thương/mã trận — chưa có thì bot báo chưa có chứ không bịa. Lệnh phụ:
 `!profile [@thành-viên]`, với `!track @thành-viên <W|L> [k d a] [tướng]`
-(admin, để track tay test mốc 5/25 — nhớ tag đúng người thì bot mới DM
-được mốc 25).
+(admin, track tay để test mốc 5/25).
 
-Bot hiện giữ dữ liệu trong RAM, tắt là mất, chưa nối Riot API/DB. Sau này nối
-dữ liệu thật thì sửa `get_profile()` với `add_game()` trong
-`bot/discord_bot.py` là đủ, phần lệnh giữ nguyên.
+Hồ sơ, link Riot ID với mã trận đã ghi lưu ở `bot/data/profiles.json`
+trên máy chạy bot (đã gitignore, không lên repo), khởi động lại không
+mất. Test phần Riot API bằng dữ liệu giả: `python -m unittest
+bot/test_riot_track.py`.
 
 ## Ghi chú
 

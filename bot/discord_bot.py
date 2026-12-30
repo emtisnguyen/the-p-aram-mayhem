@@ -1,31 +1,45 @@
 # Bot Discord của The P-ARAM Mayhem
-# Lệnh slash (gõ /help trong server để xem hết): /profile /card thẻ hồ sơ,
+# Lệnh slash (gõ /help trong server để xem hết): /link gắn Riot ID,
+# /profile /card thẻ hồ sơ,
 # /stats /streak /today /records phong độ, /champion /augments /duo tra theo
 # tướng/lõi/đồng đội, /history /detail lịch sử với báo cáo sau trận,
 # /compare so hai người, /leaderboard /top /danhba xếp hạng với danh bạ,
 # /ingame /radar trận đang chơi, /health /ping /tien-do kiểm tra tình trạng.
 # Mấy lệnh này hiện công khai trong kênh cho cả đội cùng xem.
-# Lệnh nào chưa có dữ liệu (chưa nối Riot API, chưa track trận nào...) thì
+# Lệnh nào chưa có dữ liệu (chưa link Riot ID, chưa track trận nào...) thì
 # bot báo chưa có, không tự chế số.
 # Đủ 5 game vào danh bạ, bot chào trong kênh. Đủ 25 game mở full stats,
 # mốc này chỉ DM riêng cho người đó, không nhắn kênh chung.
-# Dữ liệu đang để trong RAM (khởi động lại là mất), chưa nối Riot API/DB.
+# Ai gõ /link gắn Riot ID xong, bot tự quét trận ARAM/Mayhem mới của người
+# đó vài phút một lần qua Riot API (khu vực asia) rồi ghi vào hồ sơ.
+# Lưu ý: trận ARAM thường (queue 450) lấy được, còn ARAM Mayhem (queue 2400)
+# Riot chưa mở cho match-v5 công khai, thường trả 403 — bot vẫn hỏi cả hai,
+# Riot mở lúc nào là track được lúc đó, gặp 403 thì bỏ qua trận đó.
+# Hồ sơ + link + mã trận đã ghi lưu ở bot/data/profiles.json (đã gitignore),
+# khởi động lại không mất, cũng không ghi trùng trận cũ.
 # Chạy: pip install "discord.py>=2.3" rồi set DISCORD_TOKEN, python bot/discord_bot.py
 # Không set biến môi trường thì bot tự đọc file .env ở thư mục gốc hoặc thư mục bot/
-# (DISCORD_TOKEN=..., DISCORD_CHANNEL_ID=...). File .env đã có trong .gitignore,
-# token tuyệt đối không ghi vào code/repo.
+# (DISCORD_TOKEN=..., DISCORD_CHANNEL_ID=..., RIOT_API_KEY=...).
+# File .env đã có trong .gitignore, token/khóa tuyệt đối không ghi vào code/repo.
+# Chưa set RIOT_API_KEY thì bot vẫn chạy bình thường, chỉ là /link với quét
+# trận tự động tạm tắt, /health sẽ báo chưa có khóa.
 # Bật Message Content Intent + Server Members Intent trong Developer Portal
 # (lệnh !track của admin cần đọc nội dung tin nhắn).
 
+import asyncio
+import json
 import os
+import time
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 
+import aiohttp  # discord.py kéo theo sẵn, dùng luôn cho Riot API
 import discord
 from discord import app_commands
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 
 def doc_env():
@@ -61,6 +75,15 @@ TOKEN = os.environ.get("DISCORD_TOKEN", "").strip()
 CHANNEL_ID = os.environ.get("DISCORD_CHANNEL_ID", "").strip()
 CHANNEL_ID = int(CHANNEL_ID) if CHANNEL_ID.isdigit() else None
 
+# khóa Riot API, lấy ở developer.riotgames.com, để trong .env cùng token.
+# Khóa dev hết hạn sau 24 giờ, hết hạn thì /link báo lỗi, tạo khóa mới dán lại.
+RIOT_API_KEY = os.environ.get("RIOT_API_KEY", "").strip()
+# bao lâu quét trận mới một lần, set RIOT_POLL_MINUTES trong .env nếu muốn
+try:
+    RIOT_POLL_MINUTES = max(1, min(30, int(os.environ.get("RIOT_POLL_MINUTES", "3"))))
+except ValueError:
+    RIOT_POLL_MINUTES = 3
+
 MOC_THANH_VIEN = 5
 MOC_STATS = 25
 
@@ -81,6 +104,9 @@ class Profile:
     name: str
     discord_id: int = None
     riot_id: str = ""
+    puuid: str = ""              # gắn lúc /link, không hiện ra kênh bao giờ
+    seen_match_ids: list = field(default_factory=list)  # mã trận đã ghi/bỏ qua
+    needs_baseline: bool = False  # mới link mà chưa chốt được danh sách trận cũ
     games: int = 0
     wins: int = 0
     k: int = 0
@@ -157,19 +183,91 @@ class Profile:
         return " · ".join(badges) if badges else "—"
 
 
-# danh bạ tạm trong RAM, key là discord_id nếu có, không thì tên viết thường
-# TODO nối DB/Riot API thì sửa get_profile + add_game là xong, phần dưới giữ nguyên
+# danh bạ, key là discord_id nếu có, không thì tên viết thường.
+# Lưu xuống file JSON local cho khỏi mất khi restart, file nằm trong data/
+# đã có sẵn trong .gitignore nên không lọt lên repo.
 profiles = {}
 
+DATA_FILE = Path(os.environ.get(
+    "BOT_DATA_FILE",
+    Path(__file__).resolve().parent / "data" / "profiles.json"))
+
+
+def _profile_to_dict(p):
+    return {
+        "name": p.name, "discord_id": p.discord_id, "riot_id": p.riot_id,
+        "puuid": p.puuid, "seen_match_ids": p.seen_match_ids[-500:],
+        "needs_baseline": p.needs_baseline,
+        "games": p.games, "wins": p.wins, "k": p.k, "d": p.d, "a": p.a,
+        "cs": p.cs, "playtime_minutes": p.playtime_minutes,
+        "joined_at": p.joined_at, "badges": p.badges,
+        "champ_counts": dict(p.champ_counts), "champ_wins": dict(p.champ_wins),
+        "item_counts": dict(p.item_counts),
+        "augment_counts": dict(p.augment_counts),
+        "augment_wins": dict(p.augment_wins),
+        "duo_counts": dict(p.duo_counts), "duo_wins": dict(p.duo_wins),
+        "best_damage": p.best_damage, "best_damage_champ": p.best_damage_champ,
+        "best_tank": p.best_tank, "best_tank_champ": p.best_tank_champ,
+        "recent": p.recent,
+    }
+
+
+def _profile_from_dict(data):
+    p = Profile(name=data.get("name", "?"), discord_id=data.get("discord_id"))
+    for truong in ("riot_id", "puuid", "seen_match_ids", "needs_baseline",
+                   "games", "wins", "k", "d", "a", "cs", "playtime_minutes",
+                   "joined_at", "badges", "best_damage", "best_damage_champ",
+                   "best_tank", "best_tank_champ", "recent"):
+        if truong in data:
+            setattr(p, truong, data[truong])
+    for truong in ("champ_counts", "champ_wins", "item_counts",
+                   "augment_counts", "augment_wins", "duo_counts", "duo_wins"):
+        setattr(p, truong, Counter(data.get(truong) or {}))
+    return p
+
+
+def save_profiles(path=None):
+    path = Path(path) if path else DATA_FILE
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tam = path.with_suffix(".json.tmp")
+        tam.write_text(json.dumps(
+            {"version": 1,
+             "profiles": [_profile_to_dict(p) for p in sorted_profiles()]},
+            ensure_ascii=False), encoding="utf-8")
+        tam.replace(path)  # ghi file tạm rồi đổi tên, tắt ngang không hỏng file
+    except OSError as loi:
+        print(f"Lưu hồ sơ không được ({loi}), dữ liệu vẫn còn trong RAM.")
+
+
+def load_profiles(path=None):
+    path = Path(path) if path else DATA_FILE
+    if not path.is_file():
+        return 0
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for muc in data.get("profiles", []):
+            p = _profile_from_dict(muc)
+            profiles[_key(p.name, p.discord_id)] = p
+    except (OSError, ValueError) as loi:
+        print(f"Đọc file hồ sơ cũ không được ({loi}), bắt đầu từ danh bạ trống.")
+        return 0
+    return len(profiles)
+
+
+
 # snapshot trận đang chơi, key là discord_id hoặc tên viết thường.
-# Chưa nối Riot API nên chỗ này đang trống, /ingame với /radar sẽ báo
-# chưa có dữ liệu. Sau này có nguồn trận live thì đổ vào đây:
+# Chưa nối dữ liệu trận live (spectator) nên chỗ này đang trống,
+# /ingame với /radar sẽ báo chưa có dữ liệu. Sau này có nguồn thì đổ vào đây:
 # {"name", "champ", "minutes", "k", "d", "a", "room", "teammates"}
 live_games = {}
 
 
 def _key(name, discord_id=None):
     return discord_id if discord_id else name.strip().lower()
+
+
+load_profiles()
 
 
 def get_profile(name, discord_id=None):
@@ -181,7 +279,7 @@ def get_profile(name, discord_id=None):
 def add_game(name, won, k=0, d=0, a=0, champ="", cs=0, minutes=0,
              items=None, spells=None, augments=None,
              discord_id=None, riot_id="", match_id="", played_at=None,
-             teammates=None, damage=0, tank=0):
+             teammates=None, damage=0, tank=0, queue_id=0, mode=""):
     # played_at: datetime lúc chơi, bỏ trống thì lấy giờ track (GMT+7),
     # /today dựa vào mốc này. damage/tank = sát thương gây ra/chống chịu.
     """Track thêm 1 game. Trả (profile, mốc vừa chạm hoặc None)."""
@@ -196,6 +294,10 @@ def add_game(name, won, k=0, d=0, a=0, champ="", cs=0, minutes=0,
         profiles[discord_id] = p
     if riot_id:
         p.riot_id = riot_id
+    if match_id and str(match_id) in p.seen_match_ids:
+        return p, None  # trận này ghi rồi, quét lại cũng không tính đôi
+    if match_id:
+        p.seen_match_ids = (p.seen_match_ids + [str(match_id)])[-500:]
 
     p.games += 1
     p.wins += bool(won)
@@ -231,17 +333,345 @@ def add_game(name, won, k=0, d=0, a=0, champ="", cs=0, minutes=0,
         "items": list(items or []), "spells": list(spells or []),
         "augments": list(augments or []),
         "match_id": str(match_id or ""), "minutes": minutes,
+        "queue_id": queue_id, "mode": mode,
         "damage": damage, "tank": tank,
         "teammates": list(teammates or []),
         "played_at": luc_choi.astimezone(TZ_VN).isoformat(),
     }] + p.recent)[:200]
 
+    moc = None
     if p.games == MOC_THANH_VIEN:
         p.joined_at = date.today().strftime("%d/%m/%Y")
-        return p, "member"
-    if p.games == MOC_STATS:
-        return p, "stats"
-    return p, None
+        moc = "member"
+    elif p.games == MOC_STATS:
+        moc = "stats"
+    save_profiles()
+    return p, moc
+
+
+# ---------------------------------------------------------------- Riot API
+# account-v1 tra Riot ID -> puuid, match-v5 lấy lịch sử đấu, cả hai đều đi
+# qua cụm asia (VN nằm trong cụm này). Khóa để ở RIOT_API_KEY trong .env,
+# gửi kèm header X-Riot-Token, không ghi khóa vào log hay tin nhắn nào.
+
+RIOT_BASE = "https://asia.api.riotgames.com"
+QUEUE_ARAM = 450      # ARAM thường
+QUEUE_MAYHEM = 2400   # ARAM Mayhem, Riot chưa mở cho match-v5 công khai
+QUEUES_TRACK = (QUEUE_ARAM, QUEUE_MAYHEM)
+
+# tình trạng quét trận để /health báo lại, không chứa khóa hay puuid
+riot_state = {"last_poll": None, "last_error": "", "blocked_until": 0.0}
+
+# tên đồ tra từ Data Dragon, tải một lần rồi giữ trong RAM.
+# Tải không được thì hiện tạm "Đồ #3031" chứ không bịa tên.
+item_names = {}
+_item_names_loaded = False
+
+# phép bổ trợ ít khi đổi mã, ghi thẳng cho đỡ tải thêm file
+SPELL_NAMES = {
+    1: "Thanh tẩy", 3: "Kiệt sức", 4: "Tốc biến", 6: "Tăng tốc",
+    7: "Hồi máu", 11: "Trừng phạt", 12: "Dịch chuyển", 13: "Minh mẫn",
+    14: "Thiêu đốt", 21: "Lá chắn", 30: "Bay tới Vua Poro",
+    31: "Ném Poro", 32: "Đánh dấu", 39: "Đánh dấu",
+}
+
+
+class RiotError(Exception):
+    def __init__(self, status, retry_after=0):
+        super().__init__(f"Riot API trả {status}")
+        self.status = status
+        self.retry_after = retry_after
+
+
+class RiotClient:
+    """Gọi Riot API bằng aiohttp. session_factory để test bơm session giả."""
+
+    def __init__(self, api_key, session_factory=None):
+        self.api_key = api_key
+        self._session_factory = session_factory or (
+            lambda: aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=15)))
+
+    async def get_json(self, path, params=None):
+        headers = {"X-Riot-Token": self.api_key}
+        async with self._session_factory() as session:
+            async with session.get(RIOT_BASE + path, params=params,
+                                   headers=headers) as resp:
+                if resp.status != 200:
+                    retry = resp.headers.get("Retry-After", "")
+                    raise RiotError(resp.status,
+                                    int(retry) if str(retry).isdigit() else 0)
+                return await resp.json()
+
+    async def account_by_riot_id(self, game_name, tag_line):
+        path = ("/riot/account/v1/accounts/by-riot-id/"
+                f"{quote(game_name, safe='')}/{quote(tag_line, safe='')}")
+        return await self.get_json(path)
+
+    async def match_ids(self, puuid, queue, count=10):
+        path = f"/lol/match/v5/matches/by-puuid/{quote(puuid, safe='')}/ids"
+        return await self.get_json(path, {"queue": queue, "start": 0,
+                                          "count": count})
+
+    async def match_detail(self, match_id):
+        return await self.get_json(
+            f"/lol/match/v5/matches/{quote(str(match_id), safe='')}")
+
+
+_riot_client = None
+
+
+def get_riot_client():
+    global _riot_client
+    if not RIOT_API_KEY:
+        return None
+    if _riot_client is None:
+        _riot_client = RiotClient(RIOT_API_KEY)
+    return _riot_client
+
+
+def parse_riot_id(text):
+    """'Tên#TAG' -> (Tên, TAG). Sai định dạng trả None."""
+    text = (text or "").strip()
+    if "#" not in text:
+        return None
+    ten, _, tag = text.rpartition("#")
+    ten, tag = ten.strip(), tag.strip()
+    if not ten or not tag or len(tag) > 5 or " " in tag:
+        return None
+    return ten, tag
+
+
+async def ensure_item_names():
+    """Tải bảng tên đồ tiếng Việt từ Data Dragon một lần."""
+    global _item_names_loaded
+    if _item_names_loaded:
+        return item_names
+    _item_names_loaded = True  # lỗi cũng thôi, khỏi thử lại mỗi vòng quét
+    try:
+        async with aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=15)) as session:
+            async with session.get(
+                    "https://ddragon.leagueoflegends.com/api/versions.json") as r:
+                version = (await r.json())[0]
+            url = (f"https://ddragon.leagueoflegends.com/cdn/{version}"
+                   "/data/vi_VN/item.json")
+            async with session.get(url) as r:
+                data = (await r.json()).get("data", {})
+        item_names.update({int(ma): muc.get("name", "")
+                           for ma, muc in data.items() if ma.isdigit()})
+    except Exception as loi:  # mạng lỗi thì để trống, hiện mã đồ tạm
+        print(f"Tải tên đồ từ Data Dragon không được: {loi}")
+    return item_names
+
+
+def _item_label(item_id):
+    return item_names.get(item_id) or f"Đồ #{item_id}"
+
+
+def parse_match(match, puuid):
+    """Bóc 1 trận match-v5 thành dict đưa thẳng vào add_game.
+
+    Không phải ARAM/Mayhem, hoặc người này không có trong trận, trả None.
+    Lõi Mayhem Riot không trả tên qua API công khai nên ghi mã lõi,
+    có nguồn tên lõi sau này thì tra ở đây.
+    """
+    info = (match or {}).get("info") or {}
+    queue_id = info.get("queueId") or 0
+    mode = info.get("gameMode") or ""
+    if queue_id not in QUEUES_TRACK and mode not in ("ARAM", "KIWI"):
+        return None
+    nguoi = info.get("participants") or []
+    toi = next((x for x in nguoi if x.get("puuid") == puuid), None)
+    if toi is None:
+        return None
+
+    def ten_nguoi(x):
+        ten = x.get("riotIdGameName") or x.get("summonerName") or ""
+        tag = x.get("riotIdTagline") or ""
+        return f"{ten}#{tag}" if ten and tag else ten
+
+    dong_doi = [ten_nguoi(x) for x in nguoi
+                if x.get("teamId") == toi.get("teamId")
+                and x.get("puuid") != puuid and ten_nguoi(x)]
+    do = [_item_label(toi[f"item{i}"]) for i in range(7)
+          if toi.get(f"item{i}")]
+    loi = [f"Lõi #{toi[f'playerAugment{i}']}" for i in range(1, 7)
+           if toi.get(f"playerAugment{i}")]
+    phep = [SPELL_NAMES.get(toi.get(f"summoner{i}Id"),
+                            f"Phép #{toi.get(f'summoner{i}Id')}")
+            for i in (1, 2) if toi.get(f"summoner{i}Id")]
+    bat_dau = info.get("gameStartTimestamp") or info.get("gameCreation") or 0
+    gio_choi = (datetime.fromtimestamp(bat_dau / 1000, tz=timezone.utc)
+                if bat_dau else None)
+    thoi_luong = info.get("gameDuration") or 0
+    if thoi_luong > 100000:  # trận cũ Riot trả mili giây
+        thoi_luong //= 1000
+    return {
+        "won": bool(toi.get("win")),
+        "champ": toi.get("championName") or "",
+        "k": toi.get("kills") or 0, "d": toi.get("deaths") or 0,
+        "a": toi.get("assists") or 0,
+        "cs": (toi.get("totalMinionsKilled") or 0)
+              + (toi.get("neutralMinionsKilled") or 0),
+        "minutes": round(thoi_luong / 60),
+        "items": do, "spells": phep, "augments": loi,
+        "damage": toi.get("totalDamageDealtToChampions") or 0,
+        "tank": toi.get("totalDamageTaken") or 0,
+        "teammates": dong_doi,
+        "match_id": (match.get("metadata") or {}).get("matchId") or "",
+        "played_at": gio_choi, "queue_id": queue_id, "mode": mode,
+    }
+
+
+async def _recent_match_ids(client, puuid, count=10):
+    """Mã trận ARAM + Mayhem gần nhất, mới trước, không trùng."""
+    ma_tran = []
+    for queue in QUEUES_TRACK:
+        try:
+            ma_tran += await client.match_ids(puuid, queue, count)
+        except RiotError as loi:
+            if loi.status == 403 and queue == QUEUE_MAYHEM:
+                continue  # Mayhem Riot chưa mở, im lặng bỏ qua queue này
+            raise
+    return list(dict.fromkeys(ma_tran))
+
+
+async def _chot_tran_cu(client, p):
+    """Ghi nhớ trận đã chơi trước lúc link để không tính vào mốc 5/25."""
+    ma_tran = await _recent_match_ids(client, p.puuid, count=20)
+    for ma in ma_tran:
+        if ma not in p.seen_match_ids:
+            p.seen_match_ids.append(ma)
+    p.seen_match_ids = p.seen_match_ids[-500:]
+    p.needs_baseline = False
+    save_profiles()
+
+
+async def link_riot(discord_id, display_name, riot_id_text, client=None):
+    """Gắn Riot ID cho một người. Trả (xong_chưa, câu_trả_lời)."""
+    client = client or get_riot_client()
+    if client is None:
+        return False, ("Bot chưa có khóa Riot API nên chưa link được. "
+                       "Admin set RIOT_API_KEY trong .env rồi khởi động lại bot nhé.")
+    parsed = parse_riot_id(riot_id_text)
+    if not parsed:
+        return False, ("Riot ID phải dạng **Tên#TAG**, ví dụ `TênCủaBạn#VN2`. "
+                       "Gõ lại giúp mình nhé.")
+    ten, tag = parsed
+    try:
+        account = await client.account_by_riot_id(ten, tag)
+    except RiotError as loi:
+        if loi.status == 404:
+            return False, (f"Không tìm thấy Riot ID **{ten}#{tag}**. "
+                           "Kiểm tra lại tên với tag rồi gõ lại nhé.")
+        if loi.status in (401, 403):
+            return False, ("Khóa Riot API của bot hết hạn hoặc không dùng được nữa "
+                           "(khóa dev chỉ sống 24 giờ). Admin tạo khóa mới "
+                           "dán vào .env giúp nhé.")
+        if loi.status == 429:
+            return False, "Riot API đang giới hạn lượt gọi, chờ ít phút rồi link lại nhé."
+        return False, f"Riot API đang lỗi ({loi.status}), thử lại sau ít phút nhé."
+    except Exception:
+        return False, "Không gọi được Riot API lúc này, thử lại sau ít phút nhé."
+
+    puuid = account.get("puuid") or ""
+    if not puuid:
+        return False, "Riot API không trả về tài khoản, thử lại sau nhé."
+    riot_id = f"{account.get('gameName') or ten}#{account.get('tagLine') or tag}"
+
+    for khac in sorted_profiles():
+        if khac.puuid == puuid and khac.discord_id != discord_id:
+            return False, (f"Riot ID **{riot_id}** đã gắn với một tài khoản "
+                           "Discord khác trong đội rồi.")
+
+    p = get_profile(display_name, discord_id)
+    if p is None:
+        p = Profile(name=display_name, discord_id=discord_id)
+        profiles[discord_id] = p
+    elif not p.discord_id:
+        profiles.pop(display_name.strip().lower(), None)
+        p.discord_id = discord_id
+        profiles[discord_id] = p
+    doi_tai_khoan = bool(p.puuid) and p.puuid != puuid
+    p.riot_id, p.puuid = riot_id, puuid
+    if doi_tai_khoan:
+        p.seen_match_ids = []  # tài khoản mới, chốt lại trận cũ từ đầu
+    p.needs_baseline = True
+    save_profiles()
+    try:
+        await _chot_tran_cu(client, p)
+        ghi_chu = ("Từ giờ bot tự quét trận ARAM/Mayhem mới của bạn, "
+                   "trận chơi trước lúc link không tính vào mốc 5/25.")
+    except Exception:
+        ghi_chu = ("Bot sẽ chốt danh sách trận cũ ở vòng quét đầu tiên, "
+                   "trận chơi trước lúc link không tính vào mốc 5/25.")
+    return True, f"Đã gắn **{riot_id}** với tài khoản Discord của bạn. {ghi_chu}"
+
+
+async def poll_riot_once(client=None, notify_fn=None):
+    """Quét một vòng cho mọi người đã link. Trả số trận mới ghi được."""
+    client = client or get_riot_client()
+    if client is None or time.time() < riot_state["blocked_until"]:
+        return 0
+    notify_fn = notify_fn or notify
+    da_link = [p for p in sorted_profiles() if p.puuid and p.discord_id]
+    if not da_link:
+        return 0
+    await ensure_item_names()
+    ghi_duoc = 0
+    for p in da_link:
+        try:
+            if p.needs_baseline:
+                await _chot_tran_cu(client, p)
+                continue
+            ma_moi = [ma for ma in await _recent_match_ids(client, p.puuid)
+                      if ma not in p.seen_match_ids]
+        except RiotError as loi:
+            if loi.status == 429:
+                riot_state["blocked_until"] = time.time() + max(loi.retry_after, 120)
+                riot_state["last_error"] = "Riot API giới hạn lượt gọi (429), tạm nghỉ quét"
+                break
+            riot_state["last_error"] = f"Lỗi Riot API {loi.status} khi quét {p.name}"
+            print(riot_state["last_error"])
+            continue
+        except Exception as loi:
+            riot_state["last_error"] = f"Không gọi được Riot API: {loi}"
+            print(riot_state["last_error"])
+            continue
+
+        for ma in reversed(ma_moi):  # ghi trận cũ trước cho đúng thứ tự mốc
+            try:
+                chi_tiet = await client.match_detail(ma)
+            except RiotError as loi:
+                if loi.status == 429:
+                    riot_state["blocked_until"] = time.time() + max(loi.retry_after, 120)
+                    riot_state["last_error"] = "Riot API giới hạn lượt gọi (429), tạm nghỉ quét"
+                    break
+                # 403 là trận Mayhem Riot chưa mở, 404 là trận không còn:
+                # đánh dấu đã thấy để khỏi hỏi lại mỗi vòng
+                p.seen_match_ids = (p.seen_match_ids + [ma])[-500:]
+                save_profiles()
+                continue
+            except Exception as loi:
+                print(f"Lấy chi tiết trận {ma} không được: {loi}")
+                continue
+            tran = parse_match(chi_tiet, p.puuid)
+            if tran is None:
+                p.seen_match_ids = (p.seen_match_ids + [ma])[-500:]
+                save_profiles()
+                continue
+            tran["match_id"] = tran["match_id"] or ma
+            truoc = p.games
+            p, moc = add_game(p.name, discord_id=p.discord_id,
+                              riot_id=p.riot_id, **tran)
+            if p.games > truoc:
+                ghi_duoc += 1
+            if moc:
+                await notify_fn(None, p, moc)
+            await asyncio.sleep(0.2)  # nương tay với giới hạn lượt gọi
+    riot_state["last_poll"] = datetime.now(TZ_VN)
+    return ghi_duoc
 
 
 def _recent_lines(p):
@@ -608,7 +1038,7 @@ def records_embed(p, name=None):
                     value=f"{tran_nhieu_mang['k']} mạng"
                           + (f" ({tran_nhieu_mang['champ']})"
                              if tran_nhieu_mang["champ"] else ""))
-    e.set_footer(text="Kỷ lục tính trên các trận bot đã track, chưa nối Riot API")
+    e.set_footer(text="Kỷ lục tính trên các trận bot đã track")
     return e
 
 
@@ -637,7 +1067,7 @@ def duo_embed(p, name=None):
     if not p.duo_counts:
         return _chua_co("🤝 Đồng đội hay chơi cùng",
                         f"**{p.name}** chưa có dữ liệu đồng đội cùng trận. "
-                        "Bot chưa nối Riot API nên chưa tự biết ai chơi chung với ai.")
+                        "Chơi thêm trận sau khi /link là bot tự ghi đồng đội vào đây.")
     lines = []
     for mate, so_tran in p.duo_counts.most_common(10):
         thang = p.duo_wins.get(mate, 0)
@@ -796,6 +1226,10 @@ def detail_embed(p, r):
         colour=discord.Colour.green() if r["won"] else discord.Colour.red())
     if r.get("match_id"):
         e.add_field(name="Mã trận", value=f"`{r['match_id']}`")
+    if r.get("queue_id") == QUEUE_MAYHEM or r.get("mode") == "KIWI":
+        e.add_field(name="Chế độ", value="ARAM Mayhem")
+    elif r.get("queue_id") == QUEUE_ARAM or r.get("mode") == "ARAM":
+        e.add_field(name="Chế độ", value="ARAM")
     e.add_field(name="K/D/A", value=f"{r['k']}/{r['d']}/{r['a']}")
     e.add_field(name="CS", value=str(r["cs"]) if r["cs"] else "—")
     if r.get("minutes"):
@@ -830,8 +1264,8 @@ def detail_by_id_embed(match_id):
     if not tim_thay:
         return _chua_co("🧾 Báo cáo sau trận",
                         f"Không tìm thấy trận nào có mã `{match_id}` trong "
-                        "dữ liệu đã track. Bot chưa nối Riot API nên chỉ tra "
-                        "được trận đã ghi lại kèm mã.")
+                        "dữ liệu đã track. Bot chỉ tra được trận đã ghi lại "
+                        "kèm mã, trận trước lúc /link thì không có ở đây.")
     p, r = tim_thay
     if not p.stats_visible:
         return _locked_embed("🧾 Báo cáo sau trận", p)
@@ -850,7 +1284,7 @@ def ingame_embed(p=None, name=None):
         ai = f" của **{ten}**" if ten else ""
         return _chua_co("🎮 Trận đang chơi",
                         f"Chưa có dữ liệu trận đang chơi{ai}. Bot chưa nối "
-                        "Riot API nên chưa tự thấy ai đang trong trận, "
+                        "dữ liệu trận live nên chưa tự thấy ai đang trong trận, "
                         "không phải là không ai chơi đâu.")
     e = discord.Embed(title=f"🎮 Đang trong trận — {snap.get('name', '')}",
                       colour=discord.Colour.green())
@@ -873,7 +1307,7 @@ def radar_embed():
     if not live_games:
         return _chua_co("📡 Radar phòng đang chơi",
                         "Chưa có dữ liệu phòng nào đang chơi. Bot chưa nối "
-                        "Riot API nên radar chưa quét được trận live.")
+                        "dữ liệu trận live nên radar chưa quét được.")
     phong = {}
     for snap in live_games.values():
         phong.setdefault(str(snap.get("room") or "Chưa rõ phòng"), []).append(snap)
@@ -898,12 +1332,24 @@ def health_embed(latency_seconds):
                     value=f"Ổn, độ trễ {round(latency_seconds * 1000)} ms")
     e.add_field(name="Mùa hiện tại",
                 value=MUA_HIEN_TAI or "Chưa cấu hình (set ARAM_SEASON trong .env)")
-    e.add_field(name="Riot API", value="Chưa nối, stats lấy từ dữ liệu track tay/tự ghi")
+    if not RIOT_API_KEY:
+        riot_text = ("Chưa có khóa (set RIOT_API_KEY trong .env), "
+                     "/link với quét trận tự động đang tắt")
+    else:
+        da_link = sum(1 for p in sorted_profiles() if p.puuid)
+        riot_text = (f"Đã có khóa, {da_link} người đã link, "
+                     f"quét trận mới mỗi {RIOT_POLL_MINUTES} phút (asia)")
+        if riot_state["last_poll"]:
+            riot_text += ("\nQuét gần nhất: "
+                          + riot_state["last_poll"].strftime("%H:%M %d/%m"))
+        if riot_state["last_error"]:
+            riot_text += f"\nLỗi gần nhất: {riot_state['last_error']}"
+    e.add_field(name="Riot API", value=riot_text)
     e.add_field(name="Hồ sơ đã track", value=str(len(sorted_profiles())))
     e.add_field(name="Game đã track",
                 value=str(sum(p.games for p in sorted_profiles())))
     e.add_field(name="Trận live đang thấy", value=str(len(live_games)))
-    e.set_footer(text="Dữ liệu đang giữ trong RAM, khởi động lại bot là mất")
+    e.set_footer(text="Hồ sơ lưu ở bot/data/profiles.json trên máy chạy bot")
     return e
 
 
@@ -914,6 +1360,7 @@ def help_embed():
                     "Lệnh tra stats có thể tag thêm thành viên để xem của người đó.",
         colour=discord.Colour.teal())
     e.add_field(name="Hồ sơ & phong độ", inline=False, value=(
+        "`/link Tên#TAG` gắn Riot ID, bot tự track trận ARAM/Mayhem mới\n"
         "`/profile` thẻ hồ sơ đầy đủ · `/card` thẻ gọn + tướng thường dùng\n"
         "`/stats` phong độ mùa · `/streak` chuỗi thắng thua\n"
         "`/today` tổng kết hôm nay (GMT+7) · `/records` kỷ lục sát thương/chống chịu\n"
@@ -965,12 +1412,35 @@ async def on_ready():
             except discord.HTTPException as loi:
                 print(f"Sync lệnh cho server {guild.name} bị lỗi: {loi}")
         _synced = True
+    if RIOT_API_KEY and not riot_poll_loop.is_running():
+        riot_poll_loop.start()
+    elif not RIOT_API_KEY:
+        print("Chưa có RIOT_API_KEY, bot chạy bình thường nhưng tắt /link "
+              "với quét trận tự động.")
     print(f"Bot online: {bot.user}")
 
 
 def _profile_for(user):
     p = get_profile(user.display_name, user.id)
     return p or get_profile(user.name)
+
+
+@tasks.loop(minutes=RIOT_POLL_MINUTES)
+async def riot_poll_loop():
+    try:
+        await poll_riot_once()
+    except Exception as loi:  # vòng quét lỗi thì vòng sau quét tiếp, đừng sập bot
+        print(f"Vòng quét trận Riot bị lỗi: {loi}")
+
+
+@bot.tree.command(name="link", description="Gắn Riot ID để bot tự track trận của bạn")
+@app_commands.describe(riot_id="Riot ID dạng Tên#TAG, ví dụ TênCủaBạn#VN2")
+async def link_slash(interaction: discord.Interaction, riot_id: str):
+    # trả riêng cho người gõ lệnh, đỡ loãng kênh
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    xong, cau_tra_loi = await link_riot(
+        interaction.user.id, interaction.user.display_name, riot_id)
+    await interaction.followup.send(cau_tra_loi, ephemeral=True)
 
 
 @bot.tree.command(name="profile", description="Xem thẻ hồ sơ The P-ARAM Mayhem")
@@ -1225,7 +1695,7 @@ async def profile(ctx, member: discord.Member = None):
     await ctx.send(embed=profile_embed(p, avatar))
 
 
-# lệnh này để test mốc 5/25 thôi, bản thật track tự động từ lịch sử đấu
+# lệnh track tay để test mốc 5/25, bình thường bot tự track qua Riot API
 @bot.command(help="(admin) Track tay 1 game: !track @thành-viên <W|L> [k d a] [tướng]")
 @commands.has_permissions(manage_messages=True)
 async def track(ctx, member: discord.Member, result,
@@ -1267,8 +1737,13 @@ async def notify(ctx, p, moc, member=None):
     channel = bot.get_channel(CHANNEL_ID) if CHANNEL_ID else None
     if isinstance(channel, discord.abc.Messageable):
         await channel.send(embed=embed)
-    else:
+    elif ctx is not None:
         await ctx.send(embed=embed)
+    else:
+        # quét tự động chạm mốc 5 mà chưa set kênh thông báo thì đành ghi log,
+        # admin set DISCORD_CHANNEL_ID là lần sau bot chào trong kênh
+        print(f"{p.name} đủ {MOC_THANH_VIEN} game, chưa set DISCORD_CHANNEL_ID "
+              "nên chưa chào trong kênh được.")
 
 
 if __name__ == "__main__":

@@ -19,7 +19,19 @@ Cách nhóm tính thành viên, đơn giản thôi:
   Code ở `bot/discord_bot.py`, token để ở biến môi trường `DISCORD_TOKEN`
   trên máy chạy bot, tuyệt đối không ghi vào repo. Cách mời bot với nhập
   token có trong README.
-- **Riot ID**: mỗi người gắn một lần để đối chiếu lịch sử đấu.
+- **Riot ID**: mỗi người gõ `/link Tên#TAG` một lần, bot tra account-v1
+  lấy puuid gắn với tài khoản Discord, rồi vài phút quét match-v5 (khu
+  vực asia) một lần để ghi trận ARAM/Mayhem mới: thắng/thua, tướng, KDA,
+  CS, đồ, lõi nếu có, sát thương, chống chịu, đồng đội, mã trận, giờ
+  chơi. Trận chơi trước lúc link chỉ chốt để tránh ghi trùng, không tính
+  vào mốc 5/25.
+- **Khóa Riot API**: để ở `RIOT_API_KEY` trong `.env` trên máy chạy bot,
+  tuyệt đối không ghi vào repo. Chưa có khóa thì bot vẫn chạy, `/link`
+  với quét tự động tắt, `/health` báo chưa có khóa. Khóa dev hết hạn sau
+  24 giờ, hết hạn thì tạo khóa mới dán lại.
 
-Bot token với Riot ID thật chưa có nên phần track tự động chưa chạy đầu-cuối
-được. Hiện bot mới track tay bằng lệnh `!track` để test mốc 5/25.
+Lưu ý: ARAM thường (queue 450) lấy được qua match-v5, còn ARAM Mayhem
+(queue 2400) Riot chưa mở cho API công khai, thường trả 403. Bot vẫn
+quét cả hai queue, gặp 403 thì bỏ qua trận đó, Riot mở lúc nào là track
+được lúc đó. Hồ sơ lưu ở `bot/data/profiles.json` (gitignore) nên
+restart không mất link, không ghi trùng trận.
