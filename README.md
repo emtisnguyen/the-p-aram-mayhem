@@ -21,11 +21,16 @@ Bản chạy thật của nhóm là một web space riêng, repo này để bả
   mở đầu Howling Abyss — Champion Select rồi Bridge of Progress), hết bài
   tự chuyển, có nút Bài tiếp với dòng tên bài đang phát và nút Âm thanh
   bật/tắt, không hiện trình phát.
-- `bot/discord_bot.py` — bot Discord: `/profile` trả thẻ hồ sơ (xem được
-  của nhau, hiện công khai trong kênh), `/top` bảng xếp hạng, `/danhba`
-  danh sách thành viên, `/tien-do` xem còn thiếu mấy game, `/help`,
-  `/ping`. Đủ 5 game bot chào mừng trong kênh, đủ 25 game bot **DM riêng**
-  cho người đó (không nhắn kênh chung).
+- `bot/discord_bot.py` — bot Discord với bộ lệnh slash hiện công khai
+  trong kênh (xem được hồ sơ của nhau): hồ sơ/phong độ (`/profile`,
+  `/card`, `/stats`, `/streak`, `/today`, `/records`), tra theo tướng/
+  lõi/đồng đội (`/champion`, `/augments`, `/duo`, `/compare`), lịch sử
+  đấu (`/history` lật trang chọn trận, `/detail` theo mã trận), trận
+  đang chơi (`/ingame`, `/radar`), cả đội (`/leaderboard`, `/top`,
+  `/danhba`) và hệ thống (`/health`, `/tien-do`, `/ping`, `/help`).
+  Đủ 5 game bot chào mừng trong kênh, đủ 25 game bot **DM riêng** cho
+  người đó (không nhắn kênh chung). Lệnh nào chưa có dữ liệu thì bot
+  báo chưa có, không bịa số.
 - `docs/` — ghi lại tính năng với cơ chế track cho khỏi quên:
   [tinh-nang.md](docs/tinh-nang.md), [co-che-track.md](docs/co-che-track.md).
 
@@ -112,19 +117,44 @@ lấy bằng cách bật Developer Mode trong Discord rồi chuột phải vào 
 Copy Channel ID. Không set thì bot nhắn ngay kênh đang gõ lệnh. Mốc
 25 game không dùng kênh này, luôn DM riêng.
 
-Bot online thì gõ `/help` trong server là thấy hết lệnh:
+Bot online thì gõ `/help` trong server là thấy hết lệnh. Tất cả hiện
+công khai trong kênh, lệnh tra stats đều tag thêm thành viên để xem của
+người khác được:
 
-- `/profile [thành viên]` — xem thẻ hồ sơ của mình hoặc của người khác,
-  hiện công khai trong kênh.
+- `/profile [thành viên]` — thẻ hồ sơ đầy đủ.
+- `/card [thành viên]` — thẻ gọn kèm tướng thường dùng.
+- `/stats [thành viên]` — phong độ mùa (winrate, KDA, CS, tướng tủ).
+- `/streak [thành viên]` — chuỗi thắng/thua hiện tại và dài nhất.
+- `/today [thành viên]` — tổng kết các trận hôm nay theo giờ GMT+7.
+- `/records [thành viên]` — kỷ lục sát thương/chống chịu một trận.
+- `/champion <tướng> [thành viên] [số trận]` — thống kê một tướng,
+  tính trên tối đa 100 trận gần nhất.
+- `/augments [thành viên]` — lõi thường chọn kèm tỉ lệ thắng theo lõi.
+- `/duo [thành viên]` — đồng đội hay chơi cùng kèm tỉ lệ thắng chung.
+- `/compare <người 1> <người 2>` — so sánh hai người chơi.
+- `/history [thành viên]` — lịch sử đấu, bấm lật trang và chọn một
+  trận trong menu để xem báo cáo.
+- `/detail <mã trận>` — báo cáo sau trận theo mã trận đã track.
+- `/ingame [thành viên]` — snapshot trận đang chơi.
+- `/radar` — các phòng đang chơi.
+- `/leaderboard [số người] [tiêu chí]` — bảng xếp hạng theo số game,
+  winrate hoặc KDA.
 - `/top` — bảng xếp hạng theo số game đã track.
 - `/danhba` — danh sách thành viên kèm tiến độ.
 - `/tien-do [thành viên]` — còn thiếu mấy game tới mốc 5/25.
+- `/health` — tình trạng kết nối Discord, mùa hiện tại, lượng dữ liệu
+  đã track (set `ARAM_SEASON` trong `.env` để hiện tên mùa).
 - `/ping` — kiểm tra bot còn sống không.
+- `/help` — bảng lệnh.
 
-Chưa đủ 25 game thì mấy lệnh trên chỉ hiện tiến độ, chưa liên kết Riot ID
-thì không hiện stats. Lệnh phụ: `!profile [@thành-viên]`, với
-`!track @thành-viên <W|L> [k d a] [tướng]` (admin, để track tay test mốc
-5/25 — nhớ tag đúng người thì bot mới DM được mốc 25).
+Chưa đủ 25 game thì mấy lệnh tra stats chỉ hiện tiến độ, chưa liên kết
+Riot ID thì không hiện stats. Bot chưa nối Riot API nên `/ingame` với
+`/radar` hiện báo chưa có dữ liệu trận live, còn `/augments`, `/duo`,
+`/records`, `/detail` chỉ có số khi trận track có ghi lõi/đồng đội/sát
+thương/mã trận — chưa có thì bot báo chưa có chứ không bịa. Lệnh phụ:
+`!profile [@thành-viên]`, với `!track @thành-viên <W|L> [k d a] [tướng]`
+(admin, để track tay test mốc 5/25 — nhớ tag đúng người thì bot mới DM
+được mốc 25).
 
 Bot hiện giữ dữ liệu trong RAM, tắt là mất, chưa nối Riot API/DB. Sau này nối
 dữ liệu thật thì sửa `get_profile()` với `add_game()` trong
