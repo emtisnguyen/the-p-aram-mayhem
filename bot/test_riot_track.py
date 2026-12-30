@@ -211,6 +211,7 @@ def _noi_dung_embed(embed):
 def _ho_so(games, riot_id="Ban#VN2", discord_id=222, ten="Ban"):
     """Hồ sơ dựng tay với số liệu dễ nhận ra nếu bị lộ trước mốc 25."""
     p = bot.Profile(name=ten, discord_id=discord_id, riot_id=riot_id,
+                    puuid="puuid-ban" if riot_id else "",
                     games=games, wins=17, k=370, d=90, a=410, cs=1234,
                     playtime_minutes=600, best_damage=54321,
                     best_damage_champ="Braum", best_tank=65432,
@@ -286,7 +287,6 @@ class TestCongKhaiVaMoc25(unittest.TestCase):
             bot.augments_embed(p), bot.duo_embed(p),
             bot.champion_embed(p, "Braum"), bot.history_embed(p),
             bot.detail_for_embed(p), bot.detail_by_id_embed("VN2_ban1"),
-            bot.ingame_embed(p), bot.radar_embed(),
             bot.compare_embed(p, p), bot.leaderboard_embed(10, "winrate"),
             bot.leaderboard_embed(10, "kda"), bot.top_embed(),
             bot.danhba_embed(), bot.tiendo_embed(p),
@@ -297,6 +297,14 @@ class TestCongKhaiVaMoc25(unittest.TestCase):
                            "Vô Cực Kiếm", "Lõi #101", "DongDoi"):
                 self.assertNotIn(bi_mat, noi_dung,
                                  f"{embed.title} lộ {bi_mat}")
+        # riêng trận đang chơi: chưa đủ 25 vẫn hiện tướng/thời gian,
+        # nhưng tuyệt đối không kèm KDA hay stats nào
+        for embed in (bot.ingame_embed(p), bot.radar_embed()):
+            noi_dung = _noi_dung_embed(embed)
+            self.assertIn("Braum", noi_dung)
+            self.assertIn("13 phút", noi_dung)
+            for bi_mat in ("37", "54.321", "70.8", "Vô Cực Kiếm"):
+                self.assertNotIn(bi_mat, noi_dung)
         # vẫn thấy tiến độ để biết còn thiếu mấy game
         self.assertIn("24/25", _noi_dung_embed(bot.profile_embed(p)))
         self.assertIn("còn **1 game**", _noi_dung_embed(bot.tiendo_embed(p)))

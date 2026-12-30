@@ -124,7 +124,7 @@ class TestDuLieuCongKhai(unittest.TestCase):
         self.assertEqual(data["totals"], {
             "profiles_tracked": 6, "members": 5, "waiting": 1,
             "linked": 3, "stats_visible": 2, "games_tracked": 119,
-            "live_players": 1, "recent_matches": 1,
+            "live_players": 2, "recent_matches": 1,
         })
         theo_ten = {m["name"]: m for m in data["members"]}
         self.assertNotIn("DangCay", theo_ten)
@@ -145,7 +145,12 @@ class TestDuLieuCongKhai(unittest.TestCase):
         nguoi_trong_tran = data["recent_matches"][0]["players"]
         self.assertEqual({p["name"] for p in nguoi_trong_tran},
                          {"MoStats", "MoStatsHai"})
-        self.assertEqual([p["name"] for p in data["live_games"]], ["MoStats"])
+        # chưa đủ 25 mà đã link vẫn hiện đang chơi, nhưng không kèm KDA/stats
+        self.assertEqual({p["name"] for p in data["live_games"]},
+                         {"ThanhVien", "MoStats"})
+        for muc in data["live_games"]:
+            for truong in ("k", "d", "a", "stats", "puuid", "discord_id"):
+                self.assertNotIn(truong, muc)
 
         chuoi = json.dumps(data, ensure_ascii=False)
         for bi_mat in ("puuid-thanh-vien", "puuid-mo-stats", "puuid-hai",

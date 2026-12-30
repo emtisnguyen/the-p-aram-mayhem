@@ -165,10 +165,12 @@ Token GitHub cũng là mật khẩu: không gửi vào chat, không ghi vào cod
 hay commit lên repo, lỡ lộ thì vào GitHub thu hồi (revoke) ngay. Chưa set
 `GITHUB_TOKEN` thì bot bỏ qua bước đẩy dữ liệu, `/health` báo chưa bật,
 các lệnh Discord vẫn chạy như thường. Có token rồi, mỗi lần ghi trận,
-link Riot ID hoặc chạm mốc 5/25 bot tự đẩy lại `data/public.json` (mấy
-thay đổi sát nhau gộp thành một commit, dữ liệu không đổi thì không
-commit thừa). File công khai chỉ có thành viên đủ 5 game, tiến độ của
-mọi người, và stats/lịch sử của người đủ 25 game đã link Riot ID —
+link Riot ID, chạm mốc 5/25 hoặc có người vào/ra trận đang chơi, bot tự
+đẩy lại `data/public.json` (mấy thay đổi sát nhau gộp thành một commit,
+dữ liệu không đổi thì không commit thừa). File công khai chỉ có thành
+viên đủ 5 game, tiến độ của mọi người, stats/lịch sử của người đủ 25 game
+đã link Riot ID, và danh sách người đã link đang trong trận (tướng, chế
+độ, map nếu rõ, giờ bắt đầu, đồng đội cùng phòng — không stats) —
 không có puuid, Discord ID hay token nào trong đó.
 
 `DISCORD_CHANNEL_ID` là kênh nhận thông báo thành viên mới (mốc 5 game),
@@ -200,8 +202,9 @@ mình. Chỉ `/link` trả riêng cho người gõ lệnh:
 - `/detail [thành viên] [mã trận]` — báo cáo sau trận của mình hoặc của
   thành viên được tag; bỏ trống mã trận là trận mới nhất của người đó,
   chỉ kèm mã trận thì tra theo mã như trước.
-- `/ingame [thành viên]` — snapshot trận đang chơi.
-- `/radar` — các phòng đang chơi.
+- `/ingame [thành viên]` — trận đang chơi của một người (tướng, chế độ,
+  map nếu xác định được, đã chơi bao lâu, đồng đội cùng phòng).
+- `/radar` — mọi phòng ARAM/Mayhem đang chạy có thành viên đội.
 - `/leaderboard [số người] [tiêu chí]` — bảng xếp hạng theo số game,
   winrate hoặc KDA.
 - `/top` — bảng xếp hạng theo số game đã track.
@@ -213,10 +216,10 @@ mình. Chỉ `/link` trả riêng cho người gõ lệnh:
 - `/ping` — kiểm tra bot còn sống không.
 - `/help` — bảng lệnh.
 
-Chưa đủ 25 game thì mấy lệnh tra stats/lịch sử (kể cả `/ingame` với
-`/radar`) chỉ hiện tiến độ, chưa liên kết Riot ID thì không hiện stats.
-Bot chưa nối dữ liệu trận live nên `/ingame` với `/radar` hiện báo chưa
-có (người chưa mở stats thì chỉ hiện tiến độ), còn `/augments`, `/duo`,
+Chưa đủ 25 game thì mấy lệnh tra stats/lịch sử chỉ hiện tiến độ, chưa
+liên kết Riot ID thì không hiện stats. Riêng `/ingame` với `/radar`: ai đã
+link Riot ID cũng hiện đang chơi kể cả chưa đủ 25 game, nhưng chỉ tướng/
+chế độ/map/thời gian/đồng đội, không kèm stats nào. Còn `/augments`, `/duo`,
 `/records`, `/detail` có số khi trận đã track có ghi lõi/đồng đội/sát
 thương/mã trận — chưa có thì bot báo chưa có chứ không bịa. Lệnh phụ:
 `!profile [@thành-viên]`, với `!track @thành-viên <W|L> [k d a] [tướng]`
@@ -225,7 +228,7 @@ thương/mã trận — chưa có thì bot báo chưa có chứ không bịa. L�
 Hồ sơ, link Riot ID với mã trận đã ghi lưu ở `bot/data/profiles.json`
 trên máy chạy bot (đã gitignore, không lên repo), khởi động lại không
 mất. Test phần Riot API và xuất dữ liệu công khai bằng dữ liệu giả:
-`python -m unittest bot/test_riot_track.py bot/test_public_export.py`.
+`python -m unittest bot/test_riot_track.py bot/test_public_export.py bot/test_live_games.py`.
 
 ## Ghi chú
 

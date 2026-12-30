@@ -36,10 +36,25 @@ quét cả hai queue, gặp 403 thì bỏ qua trận đó, Riot mở lúc nào l
 được lúc đó. Hồ sơ lưu ở `bot/data/profiles.json` (gitignore) nên
 restart không mất link, không ghi trùng trận.
 
+## Hiện trận đang chơi
+
+Bot tra spectator-v5 ở khu vực vn2 mỗi 90 giây (`RIOT_LIVE_POLL_SECONDS`
+trong `.env`, 60-120 giây) cho mọi người đã link Riot ID. Ai đang trong
+trận ARAM (queue 450) hoặc ARAM Mayhem (queue 2400) thì hiện ở `/ingame`,
+`/radar` và phần Đang giao tranh trên trang chủ: người chơi, tướng, chế
+độ, thời gian đã chơi, đồng đội cùng phòng. Hết trận Riot trả 404, bot tự
+xóa khỏi danh sách live và đẩy lại dữ liệu trang. Chưa đủ 25 game vẫn hiện
+đang chơi theo đúng phần này, nhưng không lộ stats nào (spectator cũng
+không trả KDA). Tên map chỉ hiện khi xác định chắc chắn từ mã map Riot
+trả về: cả ba cầu Howling Abyss, Butcher's Bridge, Koeshin's Crossing hiện
+cùng một mã map nên bot báo chưa rõ cầu nào thay vì đoán; sau này Riot tách
+mã thì khai thêm qua `RIOT_LIVE_MAP_IDS` trong `.env`.
+
 ## Đưa dữ liệu lên trang công khai
 
 Hồ sơ gốc vẫn nằm ở `bot/data/profiles.json` trên máy chạy bot. Sau mỗi
-lần ghi trận, link Riot ID hoặc chạm mốc 5/25, bot xuất một bản rút gọn
+lần ghi trận, link Riot ID, chạm mốc 5/25 hoặc có người vào/ra trận
+đang chơi, bot xuất một bản rút gọn
 thành `data/public.json` rồi đẩy lên repo `emtisnguyen/the-p-aram-mayhem`
 qua GitHub API để trang tĩnh đọc. Muốn bật thì set `GITHUB_TOKEN` trong
 `.env` trên máy chạy bot (token fine-grained, chỉ chọn repo này, quyền
@@ -47,6 +62,8 @@ Contents: Read and write; cách tạo chi tiết trong README). Chưa có token
 thì bot bỏ qua bước này và `/health` báo chưa bật.
 
 Bản công khai chỉ gồm: tổng số, tiến độ của mọi người đã track, thành
-viên đủ 5 game, và stats/lịch sử trận gần nhất của người đủ 25 game đã
-link Riot ID. Người chưa đủ 25 hoặc chưa link chỉ hiện tiến độ. Puuid,
+viên đủ 5 game, stats/lịch sử trận gần nhất của người đủ 25 game đã
+link Riot ID, và người đã link đang trong trận (tướng, chế độ, map nếu rõ,
+giờ bắt đầu, đồng đội cùng phòng). Người chưa đủ 25 chỉ hiện tiến độ với
+trận đang chơi, không stats; chưa link thì không hiện live. Puuid,
 Discord ID và token không bao giờ vào file này.

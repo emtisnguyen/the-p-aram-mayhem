@@ -5,8 +5,11 @@ riêng; repo này giữ bản tĩnh, code bot với tài liệu.
 
 ## Trang cộng đồng
 
-- Hero cầu băng, giới thiệu nhóm, danh bạ thành viên + tiến độ, bảng
-  phong độ theo winrate/KDA và lịch sử trận gần nhất, đọc từ
+- Hero cầu băng, giới thiệu nhóm, phần Đang giao tranh (ai đã link Riot ID
+  đang trong trận ARAM/Mayhem: tướng, chế độ, map nếu xác định được, thời
+  gian đã chơi, đồng đội cùng phòng; chưa đủ 25 game vẫn hiện, không stats;
+  hết trận tự mất, trang tự tải lại dữ liệu mỗi phút), danh bạ thành viên +
+  tiến độ, bảng phong độ theo winrate/KDA và lịch sử trận gần nhất, đọc từ
   `data/public.json` do bot đẩy lên. Chưa có dữ liệu thì để trống.
 - Custom: nhập tên, phòng chờ, ghim người vào đội Xanh/Đỏ, chia ngẫu
   nhiên đủ hai đội (đã ghim thì không bị bốc lại), chia lại/xóa hết được.
@@ -39,10 +42,12 @@ Mấy cái này chưa có thật nên track tự động đầu-cuối chưa tes
   chưa có dữ liệu thì hiện trống, không bịa tên hay số liệu.
 - `data/public.json`: bản dữ liệu công khai đã lọc cho trang đọc, bot tự
   đẩy lên qua GitHub API khi máy chạy bot có `GITHUB_TOKEN`. Chỉ người
-  đủ 25 game đã link Riot ID mới có stats/lịch sử trong file.
+  đủ 25 game đã link Riot ID mới có stats/lịch sử trong file; người đã
+  link đang trong trận thì có tên ở phần live kể cả chưa đủ 25 game.
 - `bot/discord_bot.py`: bot discord.py, `/profile` trả embed hồ sơ, mốc
   5 game chào trong kênh, mốc 25 game DM riêng, `/link` gắn Riot ID để
-  tự quét trận, `!track` để admin track tay test mốc. Token đọc từ
+  tự quét trận, tra spectator-v5 (vn2) mỗi 90 giây cho `/ingame`/`/radar`
+  với phần Đang giao tranh, `!track` để admin track tay test mốc. Token đọc từ
   `DISCORD_TOKEN`, hồ sơ lưu ở `bot/data/profiles.json` nên khởi động
   lại không mất.
 

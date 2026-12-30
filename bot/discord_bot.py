@@ -16,6 +16,12 @@
 # mốc này chỉ DM riêng cho người đó, không nhắn kênh chung.
 # Ai gõ /link gắn Riot ID xong, bot tự quét trận ARAM/Mayhem mới của người
 # đó vài phút một lần qua Riot API (khu vực asia) rồi ghi vào hồ sơ.
+# Ngoài ra bot tra spectator-v5 ở khu vực vn2 mỗi 90 giây (chỉnh bằng
+# RIOT_LIVE_POLL_SECONDS, 60-120) cho người đã link: ai đang trong trận
+# ARAM/Mayhem thì hiện ở /ingame, /radar và phần Đang giao tranh trên trang
+# chủ, hết trận tự mất. Chưa đủ 25 game vẫn hiện đang chơi (tướng, map nếu
+# xác định được, thời gian, đồng đội cùng phòng) nhưng không lộ stats nào;
+# spectator cũng không trả KDA nên bot không bịa số đó.
 # Lưu ý: trận ARAM thường (queue 450) lấy được, còn ARAM Mayhem (queue 2400)
 # Riot chưa mở cho match-v5 công khai, thường trả 403 — bot vẫn hỏi cả hai,
 # Riot mở lúc nào là track được lúc đó, gặp 403 thì bỏ qua trận đó.
@@ -93,6 +99,18 @@ try:
     RIOT_POLL_MINUTES = max(1, min(30, int(os.environ.get("RIOT_POLL_MINUTES", "3"))))
 except ValueError:
     RIOT_POLL_MINUTES = 3
+# bao lâu tra trận đang chơi một lần qua spectator-v5, mặc định 90 giây,
+# kẹp trong 60-120 giây cho đúng nhịp 1-2 phút mà không spam Riot API
+try:
+    RIOT_LIVE_POLL_SECONDS = max(60, min(120, int(
+        os.environ.get("RIOT_LIVE_POLL_SECONDS", "90"))))
+except ValueError:
+    RIOT_LIVE_POLL_SECONDS = 90
+# spectator đi theo platform (máy chủ game), đội chơi ở VN nên mặc định vn2;
+# ai chơi server khác thì set RIOT_PLATFORM trong .env
+RIOT_PLATFORM = os.environ.get("RIOT_PLATFORM", "vn2").strip().lower()
+if not RIOT_PLATFORM.isalnum():
+    RIOT_PLATFORM = "vn2"
 
 MOC_THANH_VIEN = 5
 MOC_STATS = 25
@@ -266,11 +284,18 @@ def load_profiles(path=None):
 
 
 
-# snapshot trận đang chơi, key là discord_id hoặc tên viết thường.
-# Chưa nối dữ liệu trận live (spectator) nên chỗ này đang trống,
-# /ingame với /radar sẽ báo chưa có dữ liệu. Sau này có nguồn thì đổ vào đây:
-# {"name", "champ", "minutes", "k", "d", "a", "room", "teammates"}
+# snapshot trận đang chơi, key là discord_id của người đã link.
+# poll_live_once() tra spectator-v5 rồi ghi đè nguyên dict này mỗi vòng:
+# đang trong trận ARAM/Mayhem thì có mặt, hết trận (Riot trả 404) là tự mất.
+# Mỗi snapshot: {"name", "riot_id", "champ", "champion_id", "mode",
+# "queue_id", "map", "map_id", "game_id", "team_id", "started_at",
+# "minutes", "teammates", "roommates"} — teammates/roommates là tên thành
+# viên đội đã link cùng đội/cùng phòng, không phải Riot ID người lạ.
 live_games = {}
+
+# tình trạng vòng tra trận live để /health với /ingame báo lại cho đúng,
+# không chứa khóa hay puuid
+live_state = {"last_poll": None, "last_error": ""}
 
 
 def _key(name, discord_id=None):
@@ -378,6 +403,11 @@ riot_state = {"last_poll": None, "last_error": "", "blocked_until": 0.0}
 item_names = {}
 _item_names_loaded = False
 
+# spectator chỉ trả championId dạng số, tra tên tướng từ Data Dragon một
+# lần rồi giữ trong RAM. Tải không được thì hiện tạm "Tướng #201".
+champion_names = {}
+_champion_names_loaded = False
+
 # phép bổ trợ ít khi đổi mã, ghi thẳng cho đỡ tải thêm file
 SPELL_NAMES = {
     1: "Thanh tẩy", 3: "Kiệt sức", 4: "Tốc biến", 6: "Tăng tốc",
@@ -403,10 +433,10 @@ class RiotClient:
             lambda: aiohttp.ClientSession(
                 timeout=aiohttp.ClientTimeout(total=15)))
 
-    async def get_json(self, path, params=None):
+    async def get_json(self, path, params=None, base=None):
         headers = {"X-Riot-Token": self.api_key}
         async with self._session_factory() as session:
-            async with session.get(RIOT_BASE + path, params=params,
+            async with session.get((base or RIOT_BASE) + path, params=params,
                                    headers=headers) as resp:
                 if resp.status != 200:
                     retry = resp.headers.get("Retry-After", "")
@@ -427,6 +457,19 @@ class RiotClient:
     async def match_detail(self, match_id):
         return await self.get_json(
             f"/lol/match/v5/matches/{quote(str(match_id), safe='')}")
+
+    async def active_game(self, puuid):
+        """Trận đang chơi qua spectator-v5 ở platform của đội (vn2).
+
+        Khác match-v5 đi qua cụm asia, spectator đi theo máy chủ game.
+        Không ở trong trận nào thì Riot trả 404, người gọi tự hiểu là
+        đang không chơi. Trong trận chế độ khác vẫn trả dữ liệu, lọc
+        ARAM/Mayhem ở parse_live_game.
+        """
+        path = ("/lol/spectator/v5/active-games/by-summoner/"
+                f"{quote(str(puuid), safe='')}")
+        return await self.get_json(
+            path, base=f"https://{RIOT_PLATFORM}.api.riotgames.com")
 
 
 _riot_client = None
@@ -478,6 +521,34 @@ async def ensure_item_names():
 
 def _item_label(item_id):
     return item_names.get(item_id) or f"Đồ #{item_id}"
+
+
+async def ensure_champion_names():
+    """Tải bảng mã tướng -> tên (slug Data Dragon) một lần."""
+    global _champion_names_loaded
+    if _champion_names_loaded:
+        return champion_names
+    try:
+        async with aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=15)) as session:
+            async with session.get(
+                    "https://ddragon.leagueoflegends.com/api/versions.json") as r:
+                version = (await r.json())[0]
+            url = (f"https://ddragon.leagueoflegends.com/cdn/{version}"
+                   "/data/en_US/champion.json")
+            async with session.get(url) as r:
+                data = (await r.json()).get("data", {})
+        champion_names.update({
+            int(muc["key"]): muc["id"] for muc in data.values()
+            if str(muc.get("key", "")).isdigit() and muc.get("id")})
+        _champion_names_loaded = bool(champion_names)
+    except Exception as loi:  # mạng lỗi thì vòng sau thử lại, tạm hiện mã tướng
+        print(f"Tải tên tướng từ Data Dragon không được: {loi}")
+    return champion_names
+
+
+def _champion_label(champion_id):
+    return champion_names.get(champion_id) or f"Tướng #{champion_id}"
 
 
 def parse_match(match, puuid):
@@ -686,6 +757,217 @@ async def poll_riot_once(client=None, notify_fn=None):
     return ghi_duoc
 
 
+# ------------------------------------------------------- trận đang chơi
+# spectator-v5 chỉ cho mapId dạng số. Cả ba cầu ARAM hiện tại (Howling
+# Abyss, Butcher's Bridge, Koeshin's Crossing) đều mang mapId 12 trong dữ
+# liệu Riot công khai, nên mapId 12 không phân biệt được đang ở cầu nào —
+# bot để trống tên map chứ không đoán bừa Howling Abyss. Map nào có mã
+# riêng xác định được thì ghi tên (14 là Butcher's Bridge theo dữ liệu cũ),
+# sau này Riot tách mã cho từng cầu thì bổ sung ở đây, hoặc admin tự khai
+# trong .env dạng RIOT_LIVE_MAP_IDS=35=Koeshin's Crossing;12=Howling Abyss
+MAP_NAMES_KNOWN = {14: "Butcher's Bridge"}
+
+
+def _map_names_from_env():
+    names = {}
+    for muc in os.environ.get("RIOT_LIVE_MAP_IDS", "").split(";"):
+        ma, sep, ten = muc.partition("=")
+        if sep and ma.strip().isdigit() and ten.strip():
+            names[int(ma.strip())] = ten.strip()
+    return names
+
+
+def _map_name(map_id):
+    """Tên map nếu xác định chắc chắn từ mapId, không thì chuỗi rỗng."""
+    return _map_names_from_env().get(map_id) or MAP_NAMES_KNOWN.get(map_id, "")
+
+
+def _live_participant(payload, p):
+    """Tìm dòng của một hồ sơ trong participants của trận live.
+
+    Đối chiếu puuid trước, puuid bị Riot ẩn (null) thì đối chiếu Riot ID.
+    """
+    for x in (payload or {}).get("participants") or []:
+        if x.get("puuid") and x["puuid"] == p.puuid:
+            return x
+        riot_id = str(x.get("riotId") or "")
+        if riot_id and p.riot_id and riot_id.lower() == p.riot_id.lower():
+            return x
+    return None
+
+
+def _is_aram_live(payload):
+    queue_id = (payload or {}).get("gameQueueConfigId") or 0
+    mode = (payload or {}).get("gameMode") or ""
+    return queue_id in QUEUES_TRACK or mode in ("ARAM", "KIWI")
+
+
+def parse_live_game(payload, p, now=None):
+    """Bóc một trận spectator-v5 thành snapshot live của hồ sơ p.
+
+    Không phải ARAM/Mayhem, hoặc p không có trong trận, trả None.
+    Spectator không trả KDA/đồ nên snapshot không có mấy số đó.
+    """
+    if not _is_aram_live(payload):
+        return None
+    toi = _live_participant(payload, p)
+    if toi is None:
+        return None
+    now = now or datetime.now(TZ_VN)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=TZ_VN)
+    bat_dau_ms = payload.get("gameStartTime") or 0
+    if bat_dau_ms:
+        bat_dau = datetime.fromtimestamp(bat_dau_ms / 1000, tz=timezone.utc)
+    else:  # đang tải trận Riot chưa chốt giờ bắt đầu, lùi từ gameLength
+        bat_dau = now - timedelta(seconds=max(payload.get("gameLength") or 0, 0))
+    champion_id = toi.get("championId") or 0
+    queue_id = payload.get("gameQueueConfigId") or 0
+    map_id = payload.get("mapId") or 0
+    return {
+        "name": p.name,
+        "riot_id": p.riot_id,
+        "champ": _champion_label(champion_id) if champion_id else "",
+        "champion_id": champion_id,
+        "mode": _mode_label(queue_id, payload.get("gameMode") or ""),
+        "queue_id": queue_id,
+        "map": _map_name(map_id),
+        "map_id": map_id,
+        "game_id": str(payload.get("gameId") or ""),
+        "team_id": toi.get("teamId") or 0,
+        "started_at": bat_dau.astimezone(TZ_VN).isoformat(),
+        "minutes": max(0, int((now - bat_dau).total_seconds()) // 60),
+        "teammates": [],
+        "roommates": [],
+    }
+
+
+def _live_minutes(snap, now=None):
+    """Số phút đã chơi tính tới lúc xem, từ started_at của snapshot."""
+    started = snap.get("started_at") or ""
+    if started:
+        try:
+            bat_dau = datetime.fromisoformat(started)
+        except ValueError:
+            bat_dau = None
+        if bat_dau is not None:
+            now = now or datetime.now(TZ_VN)
+            if now.tzinfo is None:
+                now = now.replace(tzinfo=TZ_VN)
+            if bat_dau.tzinfo is None:
+                bat_dau = bat_dau.replace(tzinfo=TZ_VN)
+            return max(0, int((now - bat_dau).total_seconds()) // 60)
+    return snap.get("minutes")
+
+
+def _live_signature(snaps):
+    """Dấu vân tay của danh sách live, bỏ qua số phút trôi theo thời gian.
+
+    Nhờ vậy trang công khai chỉ nhận commit khi có người vào/ra trận,
+    không phải mỗi vòng quét chỉ vì đồng hồ trận nhảy thêm một phút.
+    """
+    return sorted(
+        (s.get("name", ""), s.get("game_id", ""), s.get("champ", ""),
+         s.get("mode", ""), s.get("map", ""), s.get("started_at", ""),
+         tuple(s.get("teammates") or []))
+        for s in snaps.values())
+
+
+async def poll_live_once(client=None, now=None):
+    """Tra spectator-v5 một vòng cho mọi người đã link.
+
+    Ai đang trong trận ARAM/Mayhem thì ghi vào live_games, ai không còn
+    trong trận (404) hoặc đang chơi chế độ khác thì tự mất khỏi danh sách.
+    Lỗi tạm thời (mạng, Riot 5xx) thì giữ snapshot cũ của người đó cho
+    khỏi nhấp nháy, vòng sau tra lại. Gặp 429 thì nghỉ theo Retry-After
+    như vòng quét trận. Danh sách live đổi thì hẹn đẩy data/public.json.
+    Trả số người đang live.
+    """
+    client = client or get_riot_client()
+    if client is None or time.time() < riot_state["blocked_until"]:
+        return len(live_games)
+    da_link = [p for p in sorted_profiles() if p.puuid and p.discord_id]
+    now = now or datetime.now(TZ_VN)
+    if not da_link:
+        if live_games:
+            live_games.clear()
+            schedule_public_export("live")
+        live_state["last_poll"] = now
+        return 0
+    await ensure_champion_names()
+
+    # mấy người cùng một trận thì chỉ cần hỏi Riot một lần: ai đã thấy
+    # trong participants của trận vừa tra thì dùng lại dữ liệu trận đó
+    tran_theo_puuid = {}
+    tran_theo_riot_id = {}
+    moi = {}
+    for vi_tri, p in enumerate(da_link):
+        payload = (tran_theo_puuid.get(p.puuid)
+                   or tran_theo_riot_id.get(p.riot_id.lower()))
+        if payload is not None and _is_aram_live(payload) \
+                and _live_participant(payload, p) is None:
+            payload = None  # participants bị ẩn danh, hỏi thẳng cho chắc
+        if payload is None:
+            try:
+                payload = await client.active_game(p.puuid)
+            except RiotError as loi:
+                if loi.status == 404:
+                    continue  # không trong trận nào, hết trận là tự mất
+                if loi.status == 429:
+                    riot_state["blocked_until"] = time.time() + max(
+                        loi.retry_after, 120)
+                    live_state["last_error"] = (
+                        "Riot API giới hạn lượt gọi (429), tạm nghỉ tra live")
+                    # người chưa kịp tra vòng này giữ nguyên trạng thái cũ
+                    for con_lai in da_link[vi_tri:]:
+                        cu = live_games.get(con_lai.discord_id)
+                        if cu:
+                            moi[con_lai.discord_id] = cu
+                    break
+                live_state["last_error"] = (
+                    f"Lỗi Riot API {loi.status} khi tra live {p.name}")
+                print(live_state["last_error"])
+                cu = live_games.get(p.discord_id)
+                if cu:
+                    moi[p.discord_id] = cu
+                continue
+            except Exception as loi:
+                live_state["last_error"] = f"Không gọi được Riot API: {loi}"
+                print(live_state["last_error"])
+                cu = live_games.get(p.discord_id)
+                if cu:
+                    moi[p.discord_id] = cu
+                continue
+            for x in payload.get("participants") or []:
+                if x.get("puuid"):
+                    tran_theo_puuid[x["puuid"]] = payload
+                if x.get("riotId"):
+                    tran_theo_riot_id[str(x["riotId"]).lower()] = payload
+        snap = parse_live_game(payload, p, now)
+        if snap:
+            moi[p.discord_id] = snap
+        await asyncio.sleep(0.1)  # nương tay với giới hạn lượt gọi
+
+    # đồng đội cùng phòng: thành viên đội đã link trong cùng một trận,
+    # teammates là cùng đội, roommates là cả phòng kể cả đội bên kia
+    for snap in moi.values():
+        cung_phong = [s for s in moi.values()
+                      if s is not snap and snap["game_id"]
+                      and s["game_id"] == snap["game_id"]]
+        snap["teammates"] = sorted(
+            s["name"] for s in cung_phong
+            if s["team_id"] == snap["team_id"])
+        snap["roommates"] = sorted(s["name"] for s in cung_phong)
+
+    doi = _live_signature(moi) != _live_signature(live_games)
+    live_games.clear()
+    live_games.update(moi)
+    live_state["last_poll"] = now
+    if doi:
+        schedule_public_export("live")
+    return len(live_games)
+
+
 def _recent_lines(p):
     lines = []
     for r in p.recent[:5]:
@@ -784,8 +1066,10 @@ def sorted_profiles():
 # không đọc được file local đó nên bot xuất một bản rút gọn đã lọc quyền
 # riêng tư thành data/public.json rồi đẩy lên repo qua GitHub API.
 # Chỉ người đủ 25 game VÀ đã link Riot ID (có puuid) mới có stats/lịch sử
-# trong file này. Người chưa đủ mốc chỉ có tên + tiến độ. Tuyệt đối không
-# đưa puuid, discord_id, danh sách mã trận đã thấy hay bất kỳ token nào vào.
+# trong file này. Người chưa đủ mốc chỉ có tên + tiến độ, riêng trận đang
+# chơi thì ai đã link cũng hiện (tướng/map/thời gian/đồng đội, không stats).
+# Tuyệt đối không đưa puuid, discord_id, danh sách mã trận đã thấy hay bất
+# kỳ token nào vào.
 
 PUBLIC_DATA_PATH = "data/public.json"
 PUBLIC_EXPORT_DEBOUNCE_SECONDS = 1.5  # gộp mấy trận ghi sát nhau thành 1 commit
@@ -949,7 +1233,14 @@ def _public_recent_matches(limit=20):
 
 
 def _public_live_games():
-    """Trận đang chơi nếu sau này có nguồn live; vẫn chỉ người mở stats."""
+    """Trận đang chơi cho trang công khai.
+
+    Người đã link Riot ID thì hiện đang chơi kể cả chưa đủ 25 game, nhưng
+    chỉ có tên/Riot ID/tướng/chế độ/map/thời gian bắt đầu/đồng đội cùng
+    phòng — không stats, không puuid, không discord_id. Ghi started_at
+    thay vì số phút để trang tự tính thời gian đã chơi, file không phải
+    commit lại mỗi phút chỉ vì đồng hồ trận trôi.
+    """
     by_key = {}
     for p in sorted_profiles():
         if p.discord_id:
@@ -960,19 +1251,29 @@ def _public_live_games():
         p = by_key.get(key)
         if p is None and snap.get("name"):
             p = by_key.get(str(snap["name"]).strip().lower())
-        if p is None or id(p) in seen or not _public_stats_visible(p):
+        if p is None or id(p) in seen or not (p.riot_id and p.puuid):
             continue
         seen.add(id(p))
-        live.append({
+        muc = {
             "name": p.name,
             "riot_id": p.riot_id,
             "champ": snap.get("champ") or "",
-            "minutes": snap.get("minutes"),
-            "k": snap.get("k"),
-            "d": snap.get("d"),
-            "a": snap.get("a"),
-        })
-    return sorted(live, key=lambda x: x["name"].lower())
+            "mode": snap.get("mode") or "",
+            "queue_id": snap.get("queue_id") or 0,
+            "map": snap.get("map") or "",
+            "map_id": snap.get("map_id") or 0,
+            "game_id": snap.get("game_id") or "",
+            "team_id": snap.get("team_id") or 0,
+            "started_at": snap.get("started_at") or "",
+            "teammates": list(snap.get("teammates") or []),
+            "roommates": list(snap.get("roommates")
+                              or snap.get("teammates") or []),
+        }
+        if not muc["started_at"] and snap.get("minutes") is not None:
+            muc["minutes"] = snap["minutes"]
+        live.append(muc)
+    return sorted(live, key=lambda x: (x["game_id"], x["team_id"],
+                                       x["name"].lower()))
 
 
 def build_public_data(now=None):
@@ -1720,50 +2021,77 @@ def detail_for_embed(p, name=None, match_id=""):
     return detail_embed(p, p.recent[0])
 
 
-def ingame_embed(p=None, name=None):
-    """Snapshot trận đang chơi của một người (nếu có dữ liệu live).
+def _live_map_text(snap):
+    """Tên map để hiện, không xác định được thì nói thẳng là chưa rõ cầu."""
+    return snap.get("map") or "Chưa rõ cầu nào trong ba map ARAM"
 
-    Trận đang chơi cũng là thông tin/stats nên chưa đủ 25 game (hoặc
-    chưa link Riot ID, hoặc chưa có hồ sơ) thì chỉ hiện tiến độ.
+
+def _live_snapshot_for(p):
+    if p is None:
+        return None
+    return live_games.get(p.discord_id) or live_games.get(p.name.lower())
+
+
+def ingame_embed(p=None, name=None):
+    """Trận đang chơi của một người, từ dữ liệu spectator-v5 thật.
+
+    Ai đã link Riot ID cũng hiện đang chơi, kể cả chưa đủ 25 game —
+    phần này chỉ có tướng/chế độ/map/thời gian/đồng đội cùng phòng,
+    không kèm stats nào. Chưa link thì bot không tra được, báo rõ.
     """
-    if p is not None and not p.stats_visible:
-        return _locked_embed("🎮 Trận đang chơi", p, name)
-    if p is None and name:
-        return _locked_embed("🎮 Trận đang chơi", None, name)
-    snap = None
-    if p is not None:
-        snap = live_games.get(p.discord_id) or live_games.get(p.name.lower())
+    ten = p.name if p else (name or "")
+    if p is None or not (p.riot_id and p.puuid):
+        return _chua_co(
+            "🎮 Trận đang chơi",
+            f"**{ten or 'Người này'}** chưa liên kết Riot ID nên bot chưa "
+            "tra được trận đang chơi. Gõ `/link Tên#TAG` một lần là từ đó "
+            "bot tự thấy khi bạn lên cầu.")
+    snap = _live_snapshot_for(p)
     if not snap:
-        ten = p.name if p else (name or "")
-        ai = f" của **{ten}**" if ten else ""
-        return _chua_co("🎮 Trận đang chơi",
-                        f"Chưa có dữ liệu trận đang chơi{ai}. Bot chưa nối "
-                        "dữ liệu trận live nên chưa tự thấy ai đang trong trận, "
-                        "không phải là không ai chơi đâu.")
-    e = discord.Embed(title=f"🎮 Đang trong trận — {snap.get('name', '')}",
+        if live_state["last_poll"]:
+            ly_do = ("Lần tra gần nhất lúc "
+                     + live_state["last_poll"].strftime("%H:%M")
+                     + f" không thấy **{ten}** trong trận ARAM/Mayhem nào. "
+                     f"Bot tra lại mỗi {RIOT_LIVE_POLL_SECONDS} giây, "
+                     "vừa vào trận thì chờ một nhịp là hiện.")
+        elif not RIOT_API_KEY:
+            ly_do = ("Bot chưa có khóa Riot API nên chưa tra được trận live, "
+                     "admin set RIOT_API_KEY trong .env nhé.")
+        else:
+            ly_do = ("Bot chưa tra vòng live nào, chờ một nhịp "
+                     f"({RIOT_LIVE_POLL_SECONDS} giây) rồi gõ lại nhé.")
+        return _chua_co("🎮 Trận đang chơi", ly_do)
+    e = discord.Embed(title=f"🎮 Đang trên cầu — {snap.get('name', ten)}",
                       colour=discord.Colour.green())
     if snap.get("champ"):
         e.add_field(name="Tướng", value=snap["champ"])
-        e.set_thumbnail(url=champ_icon(snap["champ"]))
-    if snap.get("minutes") is not None:
-        e.add_field(name="Đã chơi", value=f"{snap['minutes']} phút")
-    if snap.get("k") is not None:
-        e.add_field(name="K/D/A", value=f"{snap['k']}/{snap.get('d', 0)}/{snap.get('a', 0)}")
-    if snap.get("room"):
-        e.add_field(name="Phòng", value=str(snap["room"]))
+        if snap["champ"].isalnum():
+            e.set_thumbnail(url=champ_icon(snap["champ"]))
+    if snap.get("mode"):
+        e.add_field(name="Chế độ", value=snap["mode"])
+    e.add_field(name="Map", value=_live_map_text(snap))
+    phut = _live_minutes(snap)
+    if phut is not None:
+        e.add_field(name="Đã chơi", value=f"{phut} phút")
+    if snap.get("riot_id"):
+        e.add_field(name="Riot ID", value=snap["riot_id"])
     if snap.get("teammates"):
-        e.add_field(name="Đồng đội", inline=False,
+        e.add_field(name="Đồng đội cùng phòng", inline=False,
                     value=", ".join(snap["teammates"]))
+    doi_ben = [n for n in snap.get("roommates") or []
+               if n not in (snap.get("teammates") or [])]
+    if doi_ben:
+        e.add_field(name="Cùng phòng, đội bên kia", inline=False,
+                    value=", ".join(doi_ben))
+    e.set_footer(text="Dữ liệu spectator-v5 (vn2), hết trận tự mất khỏi radar")
     return e
 
 
 def radar_embed():
-    if not live_games:
-        return _chua_co("📡 Radar phòng đang chơi",
-                        "Chưa có dữ liệu phòng nào đang chơi. Bot chưa nối "
-                        "dữ liệu trận live nên radar chưa quét được.")
-    # radar hiện công khai nên chỉ đưa người đã mở stats lên, người chưa
-    # đủ 25 game/chưa link Riot ID không lộ tướng hay thời gian đang chơi
+    """Mọi phòng ARAM/Mayhem đang chạy có thành viên đội đã link.
+
+    Chưa đủ 25 game vẫn hiện đang chơi, chỉ không kèm stats.
+    """
     tra_ho_so = {}
     for p in sorted_profiles():
         if p.discord_id:
@@ -1771,34 +2099,52 @@ def radar_embed():
         tra_ho_so[p.name.strip().lower()] = p
     phong = {}
     da_hien = set()
-    an = 0
     for khoa, snap in live_games.items():
         p = tra_ho_so.get(khoa)
         if p is None and snap.get("name"):
             p = tra_ho_so.get(str(snap["name"]).strip().lower())
-        if p is None or not p.stats_visible:
-            an += 1
-            continue
-        if id(p) in da_hien:
+        if p is None or not (p.riot_id and p.puuid) or id(p) in da_hien:
             continue
         da_hien.add(id(p))
-        phong.setdefault(str(snap.get("room") or "Chưa rõ phòng"), []).append(snap)
+        khoa_phong = snap.get("game_id") or snap.get("room") or p.name
+        phong.setdefault(khoa_phong, []).append(snap)
     if not phong:
-        return _chua_co("📡 Radar phòng đang chơi",
-                        "Chưa có ai đã mở full stats đang trong trận theo "
-                        f"dữ liệu live. Chưa đủ {MOC_STATS} game hoặc chưa "
-                        "liên kết Riot ID thì radar không hiện thông tin "
-                        "trận đang chơi, chỉ hiện tiến độ ở `/tien-do`.")
+        if not RIOT_API_KEY and not live_state["last_poll"]:
+            return _chua_co(
+                "📡 Radar phòng đang chơi",
+                "Bot chưa có khóa Riot API nên radar chưa tra được trận "
+                "live, admin set RIOT_API_KEY trong .env nhé.")
+        luc = (live_state["last_poll"].strftime("%H:%M")
+               if live_state["last_poll"] else None)
+        return _chua_co(
+            "📡 Radar phòng đang chơi",
+            "Hiện không thấy ai đã link Riot ID đang trong trận "
+            "ARAM/Mayhem" + (f" (tra gần nhất {luc})" if luc else "")
+            + f". Bot tra lại mỗi {RIOT_LIVE_POLL_SECONDS} giây, "
+            "ai lên cầu là radar tự hiện.")
     e = discord.Embed(title="📡 Radar phòng đang chơi",
                       colour=discord.Colour.green())
-    for ten_phong, nguoi in phong.items():
-        lines = [f"**{s.get('name', '?')}**"
-                 + (f" · {s['champ']}" if s.get("champ") else "")
-                 + (f" · {s['minutes']} phút" if s.get("minutes") is not None else "")
-                 for s in nguoi]
+    for nguoi in phong.values():
+        dau = nguoi[0]
+        phut = _live_minutes(dau)
+        ten_phong = " · ".join(x for x in (
+            dau.get("mode") or "ARAM", _live_map_text(dau),
+            f"{phut} phút" if phut is not None else "") if x)
+        lines = []
+        for s in sorted(nguoi, key=lambda x: (x.get("team_id") or 0,
+                                              x.get("name", "").lower())):
+            dong = f"**{s.get('name', '?')}**"
+            if s.get("champ"):
+                dong += f" · {s['champ']}"
+            phut_nguoi = _live_minutes(s)
+            if phut_nguoi is not None:
+                dong += f" · {phut_nguoi} phút"
+            lines.append(dong)
         e.add_field(name=ten_phong, inline=False, value="\n".join(lines))
-    if an:
-        e.set_footer(text=f"{an} người chưa mở full stats không hiện trên radar")
+    if live_state["last_poll"]:
+        e.set_footer(text="Tra gần nhất "
+                     + live_state["last_poll"].strftime("%H:%M")
+                     + f", tra lại mỗi {RIOT_LIVE_POLL_SECONDS} giây")
     return e
 
 
@@ -1818,7 +2164,9 @@ def health_embed(latency_seconds):
     else:
         da_link = sum(1 for p in sorted_profiles() if p.puuid)
         riot_text = (f"Đã có khóa, {da_link} người đã link, "
-                     f"quét trận mới mỗi {RIOT_POLL_MINUTES} phút (asia)")
+                     f"quét trận mới mỗi {RIOT_POLL_MINUTES} phút (asia), "
+                     f"tra trận đang chơi mỗi {RIOT_LIVE_POLL_SECONDS} giây "
+                     f"(spectator-v5, {RIOT_PLATFORM})")
         if riot_state["last_poll"]:
             riot_text += ("\nQuét gần nhất: "
                           + riot_state["last_poll"].strftime("%H:%M %d/%m"))
@@ -1828,7 +2176,13 @@ def health_embed(latency_seconds):
     e.add_field(name="Hồ sơ đã track", value=str(len(sorted_profiles())))
     e.add_field(name="Game đã track",
                 value=str(sum(p.games for p in sorted_profiles())))
-    e.add_field(name="Trận live đang thấy", value=str(len(live_games)))
+    live_text = f"{len(live_games)} người đang trên cầu"
+    if live_state["last_poll"]:
+        live_text += ("\nTra gần nhất: "
+                      + live_state["last_poll"].strftime("%H:%M %d/%m"))
+    if live_state["last_error"]:
+        live_text += f"\nLỗi gần nhất: {live_state['last_error']}"
+    e.add_field(name="Trận live đang thấy", value=live_text)
     e.add_field(name="Trang công khai", value=public_export_health_text(),
                 inline=False)
     e.set_footer(text="Hồ sơ lưu ở bot/data/profiles.json trên máy chạy bot")
@@ -1900,6 +2254,8 @@ async def on_ready():
         _synced = True
     if RIOT_API_KEY and not riot_poll_loop.is_running():
         riot_poll_loop.start()
+    if RIOT_API_KEY and not live_poll_loop.is_running():
+        live_poll_loop.start()
     elif not RIOT_API_KEY:
         print("Chưa có RIOT_API_KEY, bot chạy bình thường nhưng tắt /link "
               "với quét trận tự động.")
@@ -1917,6 +2273,14 @@ async def riot_poll_loop():
         await poll_riot_once()
     except Exception as loi:  # vòng quét lỗi thì vòng sau quét tiếp, đừng sập bot
         print(f"Vòng quét trận Riot bị lỗi: {loi}")
+
+
+@tasks.loop(seconds=RIOT_LIVE_POLL_SECONDS)
+async def live_poll_loop():
+    try:
+        await poll_live_once()
+    except Exception as loi:  # vòng tra live lỗi thì vòng sau tra tiếp
+        print(f"Vòng tra trận đang chơi bị lỗi: {loi}")
 
 
 @bot.tree.command(name="link", description="Gắn Riot ID để bot tự track trận của bạn")

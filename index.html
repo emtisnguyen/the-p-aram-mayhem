@@ -356,8 +356,10 @@ footer .wrap{display:grid;gap:10px}
   <section class="block" id="giao-tranh">
     <div class="sec-head"><span class="tag">Checkpoint 01</span>
       <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Braum.png" alt="Braum" data-tip="Giao tranh — Braum, tấm khiên của cây cầu"> Đang giao tranh</h2></div>
-    <p class="sec-desc">Trận nào đang chạy trên cầu sẽ hiện ở đây, kèm tên map
-      (Howling Abyss, Butcher's Bridge hay Koeshin's Crossing).</p>
+    <p class="sec-desc">Ai đã liên kết Riot ID mà đang trong trận ARAM/Mayhem sẽ hiện
+      ở đây kèm tướng, chế độ, thời gian đã chơi và đồng đội cùng phòng. Tên map
+      (Howling Abyss, Butcher's Bridge hay Koeshin's Crossing) hiện khi xác định
+      được, hết trận là tự mất. Chưa đủ 25 game vẫn hiện đang chơi, chỉ chưa hiện stats.</p>
     <div id="liveBox"><div class="empty"><p class="big">0</p>
       <p>Chưa có dữ liệu trận đang chạy trên trang. Khi có người trong trận,
          tên sẽ tự hiện ở đây.</p></div></div>
@@ -655,7 +657,7 @@ $('clearBtn').onclick = () => { players = []; note.textContent = ''; ve() }
 ve()
 
 // ===== dữ liệu đội từ data/public.json =====
-// Bot xuất file này sau mỗi lần ghi trận/link/chạm mốc. Chưa có file thì
+// Bot xuất file này sau mỗi lần ghi trận/link/chạm mốc/vào-ra trận live. Chưa có file thì
 // trang giữ nguyên trạng thái trống ở trên, không tự chế tên hay số liệu.
 const soThat = (v, macDinh = 0) => Number.isFinite(Number(v)) ? Number(v) : macDinh
 const iconTuong = ten => /^[A-Za-z0-9]+$/.test(ten || '')
@@ -683,14 +685,28 @@ function veDuLieuDoi(data) {
     ? `Dữ liệu đội cập nhật lúc ${ngayGio(data.updated_at)} (GMT+7).`
     : 'Chưa có lần cập nhật dữ liệu đội nào.'
 
+  const phutDaChoi = p => {
+    if (p.started_at) {
+      const batDau = new Date(p.started_at).getTime()
+      if (Number.isFinite(batDau)) return Math.max(0, Math.floor((Date.now() - batDau) / 60000))
+    }
+    return p.minutes != null ? soThat(p.minutes) : null
+  }
   $('liveBox').innerHTML = live.length
-    ? `<div class="grid grid-3">${live.map(p => `
+    ? `<div class="grid grid-3">${live.map(p => {
+        const phut = phutDaChoi(p)
+        const dongDoi = Array.isArray(p.teammates) ? p.teammates : []
+        const cungPhong = (Array.isArray(p.roommates) ? p.roommates : [])
+          .filter(ten => !dongDoi.includes(ten))
+        return `
         <article class="card">
           <h3>${iconTuong(p.champ)} ${esc(p.name || '')}</h3>
-          <p>${p.riot_id ? esc(p.riot_id) + ' · ' : ''}${p.champ ? esc(p.champ) : 'Đang trong trận'}${
-            p.minutes != null ? ` · ${soThat(p.minutes)} phút` : ''}${
-            p.k != null ? ` · ${soThat(p.k)}/${soThat(p.d)}/${soThat(p.a)}` : ''}</p>
-        </article>`).join('')}</div>`
+          <p>${p.riot_id ? esc(p.riot_id) + ' · ' : ''}${p.champ ? esc(p.champ) : 'Đang trong trận'}</p>
+          <p>${esc(p.mode || 'ARAM')} · ${p.map ? esc(p.map) : 'chưa rõ cầu nào trong ba map'}${
+            phut != null ? ` · đã chơi ${phut} phút` : ''}</p>
+          ${dongDoi.length ? `<p>Đồng đội cùng phòng: ${dongDoi.map(esc).join(', ')}</p>` : ''}
+          ${cungPhong.length ? `<p>Cùng phòng, đội bên kia: ${cungPhong.map(esc).join(', ')}</p>` : ''}
+        </article>` }).join('')}</div>`
     : `<div class="empty"><p class="big">0</p>
          <p>Hiện không thấy ai đang giao tranh theo dữ liệu trên trang.</p></div>`
 
@@ -772,13 +788,16 @@ function veDuLieuDoi(data) {
     : `<div class="empty"><p>Chưa có lịch sử trận nào trên trang. Người đủ 25 game và đã liên kết Riot ID sẽ có trận hiện ở đây.</p></div>`
 }
 
-fetch('data/public.json', { cache: 'no-cache' })
+const taiDuLieuDoi = () => fetch('data/public.json', { cache: 'no-cache' })
   .then(r => { if (!r.ok) throw new Error('chua co du lieu'); return r.json() })
   .then(veDuLieuDoi)
   .catch(() => {
     $('publicUpdated').textContent =
       'Chưa có dữ liệu đội được đăng lên trang.'
   })
+taiDuLieuDoi()
+// tải lại mỗi phút để trận đang chơi tự hiện/tự mất, khỏi cần F5
+setInterval(taiDuLieuDoi, 60000)
 
 // ===== build do & loi Mayhem (checkpoint 05) =====
 // So lieu patch 26.24 lay tu Mayhem:Meta ngay 30/12/2026, du 173/173 tuong.
