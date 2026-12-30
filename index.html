@@ -44,6 +44,30 @@ main,footer{position:relative}
   clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px))}
 .lol-icon:hover{border-color:var(--gold);transform:scale(1.14);
   box-shadow:0 0 0 2px rgba(240,199,94,.4),0 6px 18px rgba(0,0,0,.5)}
+[data-item-id],[data-aug-id]{cursor:pointer}
+[data-item-id]:focus-visible,[data-aug-id]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#tipBox{position:fixed;z-index:200;width:min(340px,calc(100vw - 24px));max-height:72vh;overflow:auto;
+  padding:13px 15px;border:1px solid var(--gold);background:rgba(4,16,30,.98);color:var(--text);
+  font-size:13.5px;line-height:1.45;text-align:left;box-shadow:0 14px 36px rgba(0,0,0,.65);
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));
+  opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .13s,transform .13s,visibility .13s;
+  pointer-events:none}
+#tipBox.on{opacity:1;visibility:visible;transform:none}
+#tipBox.ghim{pointer-events:auto}
+#tipBox .tip-ten{font-size:16.5px;font-weight:900;line-height:1.25;color:var(--gold)}
+#tipBox .tip-phu{color:var(--muted);font-size:12.5px;margin-top:1px}
+#tipBox .tip-gia{color:var(--gold);font-weight:800;margin-top:7px}
+#tipBox .tip-stats{list-style:none;margin-top:7px;display:grid;gap:2px}
+#tipBox .tip-stats li{color:var(--ice);font-weight:600}
+#tipBox .tip-stats li::before{content:"+ ";color:var(--teal);font-weight:900}
+#tipBox .tip-mo{margin-top:8px;color:var(--text);white-space:pre-line}
+#tipBox .tip-ngan{margin-top:8px;color:var(--muted);font-style:italic}
+#tipBox .tip-meta{margin-top:9px;padding-top:8px;border-top:1px solid var(--line);color:var(--muted)}
+#tipBox .tip-meta b{color:var(--ice)} #tipBox .tip-meta .w{color:var(--green);font-weight:700}
+#tipBox .tip-nguon{margin-top:7px;color:var(--muted);font-size:11.5px;opacity:.85}
+.icon-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:5px;color:var(--muted);font-size:14px}
+.icon-row{display:inline-flex;gap:5px;flex-wrap:wrap;align-items:center}
+.icon-row .lol-icon{width:32px;height:32px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
 /* ===== header ===== */
@@ -395,7 +419,7 @@ footer .wrap{display:grid;gap:10px}
 
   <section class="block" id="phong-do">
     <div class="sec-head"><span class="tag">Checkpoint 02</span>
-      <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/2065.png" alt="Vương Miện Shurelya" data-tip="Phong độ — Vương Miện Shurelya"> Phong độ</h2></div>
+      <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/2065.png" alt="Vương Miện Shurelya" data-item-id="2065" tabindex="0"> Phong độ</h2></div>
     <p class="sec-desc">Xếp theo tỉ lệ thắng với KDA, tính cho người đã mở full stats
       (đủ 25 game cùng đội và đã liên kết Riot ID).</p>
     <table>
@@ -407,7 +431,7 @@ footer .wrap{display:grid;gap:10px}
 
   <section class="block" id="danh-ba">
     <div class="sec-head"><span class="tag">Checkpoint 03</span>
-      <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3165.png" alt="Quỷ Thư Morello" data-tip="Danh bạ — Quỷ Thư Morello"> Danh bạ</h2></div>
+      <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3165.png" alt="Quỷ Thư Morello" data-item-id="3165" tabindex="0"> Danh bạ</h2></div>
     <p class="sec-desc">Đủ 5 game cùng đội là tự vào danh bạ, đủ 25 game là mở full stats.
       Trước mốc 25 chỉ hiện tiến độ, chưa hiện stats.</p>
     <p class="updated-line" id="publicUpdated">Đang đọc dữ liệu đội…</p>
@@ -417,17 +441,17 @@ footer .wrap{display:grid;gap:10px}
 
   <section class="block" id="tin-cau-bang">
     <div class="sec-head"><span class="tag">Checkpoint 04</span>
-      <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/2052.png" alt="Poro Snack" data-tip="Tin cầu băng — cho poro ăn miếng snack"> Tin cầu băng</h2></div>
+      <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/2052.png" alt="Poro Snack" data-item-id="2052" tabindex="0"> Tin cầu băng</h2></div>
     <p class="sec-desc">Lịch sử trận gần nhất của người đã mở full stats, kèm tướng, K/D/A, đồ, phép và lõi đã chọn.</p>
     <div id="tinBox"><div class="empty"><p>Chưa có lịch sử trận nào trên trang. Người đủ 25 game và đã liên kết Riot ID sẽ có trận hiện ở đây.</p></div></div>
   </section>
 
   <section class="block" id="build-do-loi">
     <div class="sec-head"><span class="tag">Checkpoint 05</span>
-      <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png" alt="Vô Cực Kiếm" data-tip="Build đồ &amp; lõi — Vô Cực Kiếm"> Build đồ &amp; lõi Mayhem</h2></div>
+      <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png" alt="Vô Cực Kiếm" data-item-id="3031" tabindex="0"> Build đồ &amp; lõi Mayhem</h2></div>
     <p class="sec-desc">Tra nhanh trước khi vào trận: core build 3 món, đồ phổ biến, đồ đầu, giày,
       phép bổ trợ, lõi được pick nhiều nhất và lõi thắng cao nhất của từng tướng.
-      Di chuột lên icon để xem tên với giá. Dữ liệu patch 26.24, đủ <b>173/173 tướng</b>.</p>
+      Rê chuột hoặc chạm vào icon trang bị/lõi để xem tên, giá, chỉ số và mô tả tác dụng. Dữ liệu patch 26.24, đủ <b>173/173 tướng</b>.</p>
     <p class="music-hint" id="buildMusicHint" hidden></p>
     <div class="build-tools">
       <input type="search" id="buildSearch" placeholder="Tìm tướng… (vd: Yasuo, Braum, Kaisa)" autocomplete="off">
@@ -454,7 +478,7 @@ footer .wrap{display:grid;gap:10px}
       <a href="https://arammayhem.com/" target="_blank" rel="noopener">arammayhem.com</a> (173 build, patch 26.24) và
       <a href="https://arampick.com/en/guides/build-types/" target="_blank" rel="noopener">arampick.com</a> (patch 26.24).
       Tỉ lệ pick/thắng là số của Mayhem:Meta — trang khác có thể lệch vì mẫu trận khác nhau, không trộn số.
-      Icon tướng/đồ/phép từ Data Dragon 16.24.1 của Riot, icon lõi từ Mayhem:Meta.
+      Icon tướng/đồ/phép từ Data Dragon 16.24.1 của Riot, icon lõi từ Mayhem:Meta. Tooltip trang bị (tên, giá, chỉ số, mô tả) đọc trực tiếp từ Data Dragon bản tiếng Việt 16.24.1; tên lõi tiếng Việt với độ hiếm đọc từ dữ liệu game bản Việt qua CommunityDragon 16.24, mô tả lõi cũng từ nguồn đó, lõi nào nguồn đó thiếu mô tả thì hiện mô tả tiếng Anh của League of Legends Wiki.
       Lõi thắng cao nhất tính trên lõi có từ 100 game trở lên theo nguồn.</p>
   </section>
 </div>
@@ -703,6 +727,7 @@ const ngayGio = iso => {
     day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
+let duLieuDoiCuoi = null // giữ lại để vẽ lại lịch sử trận khi bảng tên đồ tải xong
 function veDuLieuDoi(data) {
   const totals = data.totals || {}
   const members = Array.isArray(data.members) ? data.members : []
@@ -809,11 +834,11 @@ function veDuLieuDoi(data) {
                 <p class="detail">${p.champ ? esc(p.champ) + ' · ' : ''}${soThat(p.k)}/${soThat(p.d)}/${soThat(p.a)} · ${soThat(p.cs)} CS${
                   p.damage ? ` · ${soThat(p.damage).toLocaleString('vi-VN')} sát thương` : ''}</p>
                 ${Array.isArray(p.items) && p.items.length
-                  ? `<p class="detail">Đồ: ${p.items.map(esc).join(', ')}</p>` : ''}
+                  ? `<div class="icon-line"><span>Đồ:</span><span class="icon-row">${p.items.map(iconDoTran).join('')}</span></div>` : ''}
                 ${Array.isArray(p.spells) && p.spells.length
                   ? `<p class="detail">Phép: ${p.spells.map(esc).join(', ')}</p>` : ''}
                 ${Array.isArray(p.augments) && p.augments.length
-                  ? `<p class="detail">Lõi: ${p.augments.map(esc).join(', ')}</p>` : ''}
+                  ? `<div class="icon-line"><span>Lõi:</span><span class="icon-row">${p.augments.map(iconLoiTran).join('')}</span></div>` : ''}
               </div>
               <span class="result ${p.won ? 'win' : 'loss'}">${p.won ? 'Thắng' : 'Thua'}</span>
             </div>`).join('')}
@@ -823,7 +848,7 @@ function veDuLieuDoi(data) {
 
 const taiDuLieuDoi = () => fetch('data/public.json', { cache: 'no-cache' })
   .then(r => { if (!r.ok) throw new Error('chua co du lieu'); return r.json() })
-  .then(veDuLieuDoi)
+  .then(data => { duLieuDoiCuoi = data; veDuLieuDoi(data) })
   .catch(() => {
     $('publicUpdated').textContent =
       'Chưa có dữ liệu đội được đăng lên trang.'
@@ -848,13 +873,326 @@ const boDau = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, 
   .replace(/[^a-z0-9]/g, '')
 let buildChon = null // slug tuong dang xem chi tiet
 
+// ===== tooltip trang bị & lõi: rê chuột, chạm, hoặc Tab tới icon đều hiện =====
+// Trang bị: tên/giá/chỉ số/mô tả đọc thẳng từ Data Dragon bản tiếng Việt 16.24.1
+// (cùng bản với icon và số liệu build), không tự chế số.
+// Lõi: Data Dragon không có dữ liệu lõi Mayhem nên tên tiếng Việt + độ hiếm +
+// mô tả lấy từ dữ liệu game bản Việt qua CommunityDragon 16.24; lõi nào nguồn
+// đó thiếu mô tả thì dùng mô tả tiếng Anh của League of Legends Wiki
+// (Module:MayhemAugmentData/data). Không tự dịch tên lõi.
+const NGUON_DO = 'https://ddragon.leagueoflegends.com/cdn/16.24.1/data/vi_VN/item.json'
+const NGUON_LOI_VI = 'https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/vi_vn/v1/cherry-augments.json'
+const NGUON_LOI_EN = 'https://raw.communitydragon.org/16.24/plugins/rcp-be-lol-game-data/global/default/v1/cherry-augments.json'
+const NGUON_LOI_WIKI = 'https://wiki.leagueoflegends.com/api.php?action=query&prop=revisions' +
+  '&rvprop=content&rvslots=main&format=json&formatversion=2&origin=*' +
+  '&titles=Module%3AMayhemAugmentData%2Fdata'
+
+let bangDo = null        // id -> mục item.json của Data Dragon
+let bangLoiVi = null     // id -> mục cherry-augments bản Việt
+let bangLoiEn = null     // id -> mục cherry-augments bản Anh
+let moTaLoiWiki = null   // tên lõi tiếng Anh (chuẩn hoá) -> { mo, bac }
+let trangThaiTai = 'chua' // chua | dang | xong
+const tenDoThanhId = {}  // tên đồ tiếng Việt -> id, để lịch sử trận (bot ghi tên) hiện icon
+for (const id in BUILD.items) tenDoThanhId[BUILD.items[id][0]] = id
+
+const BAC_LOI = { kSilver: 'Bạc', kGold: 'Vàng', kPrismatic: 'Lăng kính' }
+function tenLoiVi(id) {
+  const m = bangLoiVi && bangLoiVi[id]
+  return m && m.nameTRA ? String(m.nameTRA).trim() : ''
+}
+function tenLoiEn(id) {
+  const m = bangLoiEn && bangLoiEn[id]
+  return (m && m.nameTRA ? String(m.nameTRA).trim() : '') || BUILD.augs[id] || ''
+}
+function bacLoi(id) {
+  const m = (bangLoiVi && bangLoiVi[id]) || (bangLoiEn && bangLoiEn[id])
+  return m ? (BAC_LOI[m.rarity] || '') : ''
+}
+const chuanTen = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+
+// --- làm sạch mô tả trang bị của Data Dragon (có thẻ <stats>, <passive>...) ---
+const boThe = t => String(t || '')
+  .replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
+  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+const soDep = n => String(Math.round(n * 100) / 100).replace('.', ',')
+const NHAN_CHI_SO = {
+  FlatPhysicalDamageMod: 'Sức Mạnh Công Kích', FlatMagicDamageMod: 'Sức Mạnh Phép Thuật',
+  FlatHPPoolMod: 'Máu', FlatMPPoolMod: 'Năng Lượng', FlatArmorMod: 'Giáp',
+  FlatSpellBlockMod: 'Kháng Phép', FlatMovementSpeedMod: 'Tốc Độ Di Chuyển',
+  FlatHPRegenMod: 'Hồi Máu', FlatMPRegenMod: 'Hồi Năng Lượng',
+  PercentAttackSpeedMod: '% Tốc Độ Đánh', FlatCritChanceMod: '% Tỉ Lệ Chí Mạng',
+  PercentMovementSpeedMod: '% Tốc Độ Di Chuyển', PercentLifeStealMod: '% Hút Máu',
+}
+function tachMoTaDo(muc) {
+  const mo = String((muc && muc.description) || '')
+  const khoi = mo.match(/<stats>([\s\S]*?)<\/stats>/i)
+  let chiSo = khoi ? boThe(khoi[1]).split('\n').map(d => d.trim()).filter(Boolean) : []
+  if (!chiSo.length && muc && muc.stats) {
+    chiSo = Object.entries(muc.stats)
+      .filter(([k, v]) => NHAN_CHI_SO[k] && v)
+      .map(([k, v]) => NHAN_CHI_SO[k].startsWith('%')
+        ? soDep(v * 100) + NHAN_CHI_SO[k]
+        : soDep(v) + ' ' + NHAN_CHI_SO[k])
+  }
+  const hieuUng = boThe(mo.replace(/<stats>[\s\S]*?<\/stats>/i, ''))
+    .split('\n').map(d => d.trim()).filter(Boolean).join('\n')
+  return { chiSo, hieuUng }
+}
+
+// --- làm sạch mô tả lõi dạng wikitext của League Wiki ---
+function tinhSo(bieuThuc) {
+  const t = String(bieuThuc).trim()
+  if (!/^[0-9.+\-*/() ]+$/.test(t)) return t
+  try {
+    const v = Function('"use strict";return(' + t + ')')()
+    return Number.isFinite(v) ? soDep(v) : t
+  } catch (e) { return t }
+}
+function sachWiki(t) {
+  let s = String(t || '')
+    .replace(/\[\[File:[^\]]*\]\]/gi, '')
+    .replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, '$1')
+    .replace(/\[\[([^\]]*)\]\]/g, '$1')
+  for (let vong = 0; vong < 12 && s.includes('{{'); vong++) {
+    s = s.replace(/\{\{([^{}]*)\}\}/g, (ca, trong) => {
+      const phan = trong.split('|').map(x => x.trim())
+      const ten = (phan[0] || '').toLowerCase()
+      const ds = phan.slice(1).filter(x => !/^[a-z]+=/i.test(x))
+      if (!ds.length || ten.startsWith('#')) return ''
+      if (ten === 'pp') { // khoảng theo cấp, vd 70 to 240
+        const khoang = ds.find(x => /\bto\b/.test(x)) || ds[ds.length - 1]
+        return khoang.split(/\s+to\s+/).map(tinhSo).join(' – ')
+      }
+      if (ten === 'fd' || ten === 'ap') return tinhSo(ds[0])
+      if (ten === 'g') return tinhSo(ds[0]) + ' gold'
+      if (ten === 'rd') return ds.map(tinhSo).join(' / ')
+      if (ten === 'tip' || ten === 'tt') return ds[ds.length - 1]
+      return ds[0]
+    })
+  }
+  return boThe(s.replace(/'''/g, '').replace(/''/g, ''))
+    .replace(/\s+/g, ' ').replace(/\s+([.,;:%)])/g, '$1').replace(/([(])\s+/g, '$1').trim()
+}
+function docModuleWiki(noiDung) {
+  const bang = {}
+  const moc = [...String(noiDung || '').matchAll(/\["([^"]+)"\]\s*=\s*\{/g)]
+  moc.forEach((m, i) => {
+    const doan = noiDung.slice(m.index, i + 1 < moc.length ? moc[i + 1].index : undefined)
+    const mo = doan.match(/\["description"\]\s*=\s*"((?:\\.|[^"\\])*)"/)
+    if (!mo) return
+    const bac = doan.match(/\["tier"\]\s*=\s*"([^"]+)"/)
+    const khoa = chuanTen(m[1])
+    if (!bang[khoa]) bang[khoa] = {
+      mo: sachWiki(mo[1].replace(/\\"/g, '"').replace(/\\n/g, ' ').replace(/\\\\/g, '\\')),
+      bac: bac ? bac[1] : '',
+    }
+  })
+  return bang
+}
+
+// --- icon trong lịch sử trận: bot ghi tên đồ tiếng Việt, lõi ghi "Lõi #id" ---
+function iconDoTran(muc) {
+  const chu = String(muc == null ? '' : muc).trim()
+  let id = /^\d+$/.test(chu) ? chu : (chu.match(/^Đồ #(\d+)$/) || [])[1] || tenDoThanhId[chu]
+  if (!id) return `<span class="chip">${esc(chu)}</span>`
+  const ten = (BUILD.items[id] || [])[0] || chu
+  return `<img class="lol-icon" loading="lazy" src="${DD}item/${id}.png" alt="${esc(ten)}" data-item-id="${id}" tabindex="0">`
+}
+function iconLoiTran(muc) {
+  const chu = String(muc == null ? '' : muc).trim()
+  let id = /^\d+$/.test(chu) ? chu : (chu.match(/^Lõi #(\d+)$/) || [])[1]
+  if (!id) { // bot ghi thẳng tên lõi tiếng Anh
+    id = Object.keys(BUILD.augs).find(k => chuanTen(BUILD.augs[k]) === chuanTen(chu))
+  }
+  if (!id) return `<span class="chip">${esc(chu)}</span>`
+  const ten = tenLoiVi(id) || BUILD.augs[id] || chu
+  return `<img class="lol-icon" loading="lazy" src="https://mayhemmeta.com/icons/augments/${id}.png" alt="${esc(ten)}" data-aug-id="${id}" tabindex="0">`
+}
+
+// --- nội dung tooltip ---
+const dongMeta = el => el.dataset.pick != null
+  ? `<div class="tip-meta">Mayhem:Meta — pick <b>${pct(+el.dataset.pick)}</b> · thắng <span class="w">${pct(+el.dataset.win)}</span></div>`
+  : ''
+const dongDangTai = () => trangThaiTai === 'dang'
+  ? '<div class="tip-ngan">Đang tải thông tin chi tiết…</div>' : ''
+function noiDungDo(el) {
+  const id = el.dataset.itemId
+  const san = BUILD.items[id] || []
+  const muc = bangDo && bangDo[id]
+  const ten = (muc && muc.name) || san[0] || ('Đồ #' + id)
+  const gia = muc && muc.gold ? muc.gold.total : san[2]
+  let h = `<div class="tip-ten">${esc(ten)}</div>`
+  if (san[1] && san[1] !== ten) h += `<div class="tip-phu">${esc(san[1])}</div>`
+  if (gia) h += `<div class="tip-gia">${Number(gia).toLocaleString('vi-VN')} vàng</div>`
+  if (muc) {
+    const { chiSo, hieuUng } = tachMoTaDo(muc)
+    if (chiSo.length) h += `<ul class="tip-stats">${chiSo.map(d => `<li>${esc(d)}</li>`).join('')}</ul>`
+    if (muc.plaintext) h += `<div class="tip-ngan">${esc(muc.plaintext)}</div>`
+    if (hieuUng) h += `<div class="tip-mo">${esc(hieuUng.slice(0, 900))}</div>`
+    h += '<div class="tip-nguon">Nguồn: Data Dragon 16.24.1 (tiếng Việt)</div>'
+  } else h += dongDangTai() || (trangThaiTai === 'xong'
+    ? '<div class="tip-ngan">Data Dragon bản 16.24.1 không có chi tiết cho món này.</div>'
+    : '<div class="tip-ngan">Chưa tải được chi tiết từ Data Dragon, thử lại sau.</div>')
+  return h + dongMeta(el)
+}
+function noiDungLoi(el) {
+  const id = el.dataset.augId
+  const tenEn = tenLoiEn(id) || ('Lõi #' + id)
+  const tenVi = tenLoiVi(id)
+  const bac = bacLoi(id)
+  let h = `<div class="tip-ten">${esc(tenVi || tenEn)}</div>`
+  const phu = [tenVi && tenVi !== tenEn ? tenEn : '', bac ? 'Lõi ' + bac : '']
+    .filter(Boolean).join(' · ')
+  if (phu) h += `<div class="tip-phu">${esc(phu)}</div>`
+  const moVi = bangLoiVi && bangLoiVi[id] && String(bangLoiVi[id].summaryDescription || '').trim()
+  const wiki = moTaLoiWiki && (moTaLoiWiki[chuanTen(tenEn)] ||
+    moTaLoiWiki[chuanTen(BUILD.augs[id])])
+  if (moVi) {
+    h += `<div class="tip-mo">${esc(boThe(moVi).replace(/@[^@\s]+@/g, '[Kỹ năng]').trim())}</div>`
+    h += '<div class="tip-nguon">Tên + mô tả: dữ liệu game bản Việt (CommunityDragon 16.24)</div>'
+  } else if (wiki && wiki.mo) {
+    h += `<div class="tip-mo">${esc(wiki.mo.slice(0, 900))}</div>`
+    h += '<div class="tip-nguon">Tên tiếng Việt: dữ liệu game bản Việt (CommunityDragon 16.24) · ' +
+      'mô tả tiếng Anh: League of Legends Wiki</div>'
+  } else {
+    h += dongDangTai() ||
+      '<div class="tip-ngan">Chưa có mô tả lõi này từ nguồn dữ liệu.</div>'
+  }
+  return h + dongMeta(el)
+}
+
+// --- hộp tooltip dùng chung, neo theo icon ---
+const tipBox = document.createElement('div')
+tipBox.id = 'tipBox'
+tipBox.setAttribute('role', 'tooltip')
+document.body.appendChild(tipBox)
+let tipEl = null, tipGhim = false
+function datViTriTip() {
+  if (!tipEl) return
+  const r = tipEl.getBoundingClientRect()
+  const w = tipBox.offsetWidth, h = tipBox.offsetHeight
+  let x = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12)
+  let y = r.top - h - 10
+  if (y < 12) y = Math.min(r.bottom + 10, innerHeight - h - 12)
+  tipBox.style.left = x + 'px'
+  tipBox.style.top = Math.max(12, y) + 'px'
+}
+function hienTip(el, ghim) {
+  tipEl = el
+  tipGhim = !!ghim
+  tipBox.innerHTML = el.dataset.itemId ? noiDungDo(el) : noiDungLoi(el)
+  tipBox.classList.add('on')
+  tipBox.classList.toggle('ghim', tipGhim)
+  datViTriTip()
+  taiDuLieuTip()
+}
+function anTip() {
+  tipEl = null
+  tipGhim = false
+  tipBox.classList.remove('on', 'ghim')
+}
+const iconTipTu = e => e.target.closest && e.target.closest('[data-item-id],[data-aug-id]')
+document.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse' || tipGhim) return
+  const el = iconTipTu(e)
+  if (el && el !== tipEl) hienTip(el)
+})
+document.addEventListener('pointerout', e => {
+  if (tipGhim || !tipEl) return
+  const el = iconTipTu(e)
+  if (el === tipEl && !(e.relatedTarget && tipBox.contains(e.relatedTarget))) anTip()
+})
+tipBox.addEventListener('pointerleave', () => { if (!tipGhim) anTip() })
+document.addEventListener('focusin', e => {
+  const el = iconTipTu(e)
+  if (el && el !== tipEl) hienTip(el, tipGhim && el === tipEl)
+})
+document.addEventListener('focusout', e => {
+  if (!tipGhim && iconTipTu(e) === tipEl) anTip()
+})
+document.addEventListener('click', e => {
+  const el = iconTipTu(e)
+  if (el) { // chạm/bấm icon: hiện và ghim, bấm lại thì tắt
+    e.preventDefault()
+    if (tipGhim && tipEl === el) anTip()
+    else hienTip(el, true)
+  } else if (tipGhim && !tipBox.contains(e.target)) anTip()
+})
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') anTip()
+  const el = iconTipTu(e)
+  if (el && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault()
+    if (tipGhim && tipEl === el) anTip()
+    else hienTip(el, true)
+  }
+})
+addEventListener('scroll', () => { if (tipEl) datViTriTip() }, { passive: true })
+addEventListener('resize', () => { if (tipEl) datViTriTip() })
+
+// --- tải dữ liệu tooltip, xong thì cập nhật tên lõi + lịch sử trận + tooltip đang mở ---
+function capNhatTenLoi() {
+  document.querySelectorAll('[data-aug-name]').forEach(el => {
+    const id = el.dataset.augName
+    const tenVi = tenLoiVi(id), tenEn = tenLoiEn(id)
+    if (tenVi) el.textContent = tenVi
+    const phu = el.parentElement.querySelector('[data-aug-sub]')
+    if (phu) phu.textContent =
+      [tenVi && tenVi !== tenEn ? tenEn : '', bacLoi(id)].filter(Boolean).join(' · ')
+  })
+}
+function taiDuLieuTip() {
+  if (trangThaiTai !== 'chua') return
+  trangThaiTai = 'dang'
+  const lay = url => fetch(url).then(r => {
+    if (!r.ok) throw new Error(url)
+    return r.json()
+  })
+  const xongMotPhan = () => {
+    if (tipEl && !tipEl.isConnected) anTip() // lịch sử trận vừa vẽ lại, icon cũ mất
+    capNhatTenLoi()
+    if (tipEl) { tipBox.innerHTML = tipEl.dataset.itemId ? noiDungDo(tipEl) : noiDungLoi(tipEl); datViTriTip() }
+  }
+  Promise.allSettled([
+    lay(NGUON_DO).then(j => {
+      bangDo = j.data || {}
+      // tên đồ -> id cho lịch sử trận; ưu tiên id ngắn (bản thường) khi trùng tên
+      Object.keys(bangDo).sort((a, b) => a.length - b.length || a - b).forEach(id => {
+        const ten = bangDo[id] && bangDo[id].name
+        if (ten && !tenDoThanhId[ten]) tenDoThanhId[ten] = id
+      })
+      if (duLieuDoiCuoi) veDuLieuDoi(duLieuDoiCuoi)
+    }),
+    lay(NGUON_LOI_VI).then(ds => {
+      bangLoiVi = {}
+      ;(Array.isArray(ds) ? ds : []).forEach(m => { if (m && m.id != null) bangLoiVi[m.id] = m })
+    }),
+    lay(NGUON_LOI_EN).then(ds => {
+      bangLoiEn = {}
+      ;(Array.isArray(ds) ? ds : []).forEach(m => { if (m && m.id != null) bangLoiEn[m.id] = m })
+    }),
+    lay(NGUON_LOI_WIKI).then(j => {
+      const trang = j && j.query && j.query.pages && j.query.pages[0]
+      const noiDung = trang && trang.revisions && trang.revisions[0] &&
+        trang.revisions[0].slots && trang.revisions[0].slots.main &&
+        trang.revisions[0].slots.main.content
+      if (noiDung) moTaLoiWiki = docModuleWiki(noiDung)
+    }),
+  ].map(p => p.then(xongMotPhan, xongMotPhan))).then(() => {
+    trangThaiTai = 'xong'
+    xongMotPhan()
+  })
+}
+// tải sẵn lúc rảnh để rê chuột là có ngay, không chờ tới lần chạm đầu
+if ('requestIdleCallback' in window) requestIdleCallback(() => taiDuLieuTip(), { timeout: 3000 })
+else setTimeout(taiDuLieuTip, 1200)
+
+
 function iconDo(id, pick, win) {
   if (!id) return '<span class="lol-icon" style="display:grid;place-items:center;background:var(--bg2);color:var(--muted);font-size:11px">—</span>'
   const d = BUILD.items[id] || ['#' + id, '', null]
-  const tip = d[0] + (d[1] && d[1] !== d[0] ? ' (' + d[1] + ')' : '') +
-    (d[2] ? ' — ' + d[2].toLocaleString('vi-VN') + ' vàng' : '') +
-    (pick != null ? ' · pick ' + pct(pick) + ' · thắng ' + pct(win) : '')
-  return `<img class="lol-icon" loading="lazy" src="${DD}item/${id}.png" alt="${esc(d[0])}" data-tip="${esc(tip)}">`
+  const so = pick != null ? ` data-pick="${pick}" data-win="${win}"` : ''
+  return `<img class="lol-icon" loading="lazy" src="${DD}item/${id}.png" alt="${esc(d[0])}" data-item-id="${id}"${so} tabindex="0">`
 }
 function hangDo(r) { // [id, pick, thang]
   const d = r[0] ? (BUILD.items[r[0]] || ['#' + r[0], '', null]) : ['Không giày', 'No Boots', null]
@@ -864,10 +1202,12 @@ function hangDo(r) { // [id, pick, thang]
 }
 function hangLoi(r) { // [id loi, pick, thang]
   const ten = BUILD.augs[r[0]] || ('Lõi #' + r[0])
+  const tenVi = tenLoiVi(r[0]), bac = bacLoi(r[0])
+  const phu = [tenVi && tenVi !== ten ? ten : '', bac].filter(Boolean).join(' · ')
   return `<div class="build-row">
-    <img class="lol-icon" loading="lazy" src="https://mayhemmeta.com/icons/augments/${r[0]}.png" alt="${esc(ten)}"
-      data-tip="${esc(ten + ' · pick ' + pct(r[1]) + ' · thắng ' + pct(r[2]))}">
-    <span class="nm">${esc(ten)}</span>
+    <img class="lol-icon" loading="lazy" src="https://mayhemmeta.com/icons/augments/${r[0]}.png" alt="${esc(tenVi || ten)}"
+      data-aug-id="${r[0]}" data-pick="${r[1]}" data-win="${r[2]}" tabindex="0">
+    <span class="nm"><span data-aug-name="${r[0]}">${esc(tenVi || ten)}</span><small data-aug-sub="${r[0]}">${esc(phu)}</small></span>
     <span class="pct">pick <b>${pct(r[1])}</b><br>thắng <span class="w">${pct(r[2])}</span></span></div>`
 }
 function nhom(tieuDe, phu, noiDung) {
