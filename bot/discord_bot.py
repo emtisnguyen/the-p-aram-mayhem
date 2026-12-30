@@ -1,6 +1,10 @@
 # Bot Discord của The P-ARAM Mayhem
-# /profile [thành viên] -> thẻ hồ sơ. Đủ 5 game vào danh bạ, bot chào trong kênh.
-# Đủ 25 game mở full stats, mốc này chỉ DM riêng cho người đó, không nhắn kênh chung.
+# Lệnh slash (gõ /help trong server để xem hết): /profile [thành viên] xem thẻ
+# hồ sơ của mình hoặc của người khác, /top bảng xếp hạng, /danhba danh sách
+# thành viên, /tien-do xem còn thiếu mấy game, /ping kiểm tra bot còn sống.
+# Mấy lệnh này hiện công khai trong kênh cho cả đội cùng xem.
+# Đủ 5 game vào danh bạ, bot chào trong kênh. Đủ 25 game mở full stats,
+# mốc này chỉ DM riêng cho người đó, không nhắn kênh chung.
 # Dữ liệu đang để trong RAM (khởi động lại là mất), chưa nối Riot API/DB.
 # Chạy: pip install "discord.py>=2.3" rồi set DISCORD_TOKEN, python bot/discord_bot.py
 # Không set biến môi trường thì bot tự đọc file .env ở thư mục gốc hoặc thư mục bot/
@@ -278,6 +282,135 @@ def milestone_embed(p, moc):
         colour=discord.Colour.gold())
 
 
+def sorted_profiles():
+    """Mọi hồ sơ đã track, nhiều game trước, hòa thì xếp theo tên cho ổn định."""
+    uniq = {id(p): p for p in profiles.values()}
+    return sorted(uniq.values(), key=lambda p: (-p.games, p.name.lower()))
+
+
+def _progress_note(p):
+    # chưa mở stats (hoặc chưa liên kết Riot) thì chỉ nói tiến độ,
+    # tuyệt đối không kèm winrate/KDA vào bảng xếp hạng hay danh bạ
+    if p.stats_visible:
+        note = f"winrate {p.winrate:.1f}% · KDA {p.kda:.2f}"
+        if p.main_champ:
+            note += f" · tướng tủ {p.main_champ}"
+        return note
+    if p.stats_open:
+        return "đủ 25 game, chờ liên kết Riot ID để hiện stats"
+    if p.is_member:
+        return f"còn {MOC_STATS - p.games} game nữa mở stats"
+    return f"còn {MOC_THANH_VIEN - p.games} game nữa vào danh bạ"
+
+
+def top_embed(limit=10):
+    ranked = sorted_profiles()[:limit]
+    if not ranked:
+        return discord.Embed(
+            title="🏆 Bảng xếp hạng The P-ARAM Mayhem",
+            description="Chưa track game nào hết. Cả đội lên cầu làm vài trận đi!",
+            colour=discord.Colour.gold())
+    medals = ["🥇", "🥈", "🥉"]
+    lines = []
+    for i, p in enumerate(ranked):
+        hang = medals[i] if i < len(medals) else f"{i + 1}."
+        lines.append(f"{hang} **{p.name}** — {p.games} game · {_progress_note(p)}")
+    e = discord.Embed(title="🏆 Bảng xếp hạng The P-ARAM Mayhem",
+                      description="\n".join(lines),
+                      colour=discord.Colour.gold())
+    e.set_footer(text="Xếp theo số game đã track cùng đội · "
+                      "đủ 25 game + liên kết Riot ID mới hiện winrate/KDA")
+    return e
+
+
+def danhba_embed(limit=25):
+    everyone = sorted_profiles()
+    members = [p for p in everyone if p.is_member]
+    waiting = [p for p in everyone if not p.is_member]
+    e = discord.Embed(title="📒 Danh bạ The P-ARAM Mayhem",
+                      colour=discord.Colour.blue())
+    if members:
+        lines = [f"**{p.name}** — {p.progress_bar()} "
+                 f"{min(p.games, MOC_STATS)}/{MOC_STATS} game · {_progress_note(p)}"
+                 for p in members[:limit]]
+        if len(members) > limit:
+            lines.append(f"…và {len(members) - limit} thành viên nữa")
+        e.add_field(name=f"Thành viên ({len(members)})", inline=False,
+                    value="\n".join(lines))
+    else:
+        e.add_field(name="Thành viên (0)", inline=False,
+                    value=f"Chưa ai đủ {MOC_THANH_VIEN} game. "
+                          "Chơi cùng đội vài trận là có tên ở đây!")
+    if waiting:
+        lines = [f"**{p.name}** — {p.games}/{MOC_THANH_VIEN} game · "
+                 f"{_progress_note(p)}" for p in waiting[:limit]]
+        if len(waiting) > limit:
+            lines.append(f"…và {len(waiting) - limit} người nữa")
+        e.add_field(name=f"Đang cày vào đội ({len(waiting)})", inline=False,
+                    value="\n".join(lines))
+    e.set_footer(text=f"Đủ {MOC_THANH_VIEN} game vào danh bạ · "
+                      f"đủ {MOC_STATS} game mở full stats")
+    return e
+
+
+def tiendo_embed(p, name=None):
+    """Còn thiếu mấy game tới mốc 5/25. p=None nghĩa là chưa track game nào."""
+    name = name or (p.name if p else "")
+    games = p.games if p else 0
+    if p and p.stats_visible:
+        desc = (f"**{name}** đã mở full stats rồi ({games} game). "
+                "Gõ `/profile` xem thẻ đầy đủ nhé!")
+        color = discord.Colour.gold()
+    elif p and p.stats_open:
+        desc = (f"**{name}** đủ {MOC_STATS} game rồi, chỉ còn chờ liên kết "
+                "Riot ID là stats hiện lên thẻ.")
+        color = discord.Colour.gold()
+    elif games >= MOC_THANH_VIEN:
+        desc = (f"**{name}** đã vào danh bạ ({games} game), còn "
+                f"**{MOC_STATS - games} game** nữa là mở full stats.")
+        color = discord.Colour.blue()
+    else:
+        desc = (f"**{name}** đang có {games} game, còn "
+                f"**{MOC_THANH_VIEN - games} game** nữa vào danh bạ, "
+                f"**{MOC_STATS - games} game** nữa mở full stats.")
+        color = discord.Colour.greyple()
+    bar = p.progress_bar() if p else "▱" * 10
+    e = discord.Embed(title="🧭 Tiến độ lên cầu", description=desc, colour=color)
+    e.add_field(name="Tiến độ",
+                value=f"{bar} {min(games, MOC_STATS)}/{MOC_STATS} game")
+    return e
+
+
+def help_embed():
+    e = discord.Embed(
+        title="🏹 Lệnh của bot The P-ARAM Mayhem",
+        description="Mọi người xem được hồ sơ của nhau, cứ gõ thẳng trong kênh.",
+        colour=discord.Colour.teal())
+    e.add_field(name="/profile [thành viên]", inline=False,
+                value="Xem thẻ hồ sơ của mình, hoặc tag một người để xem thẻ của họ.")
+    e.add_field(name="/top", inline=False,
+                value="Bảng xếp hạng theo số game đã track cùng đội.")
+    e.add_field(name="/danhba", inline=False,
+                value="Danh sách thành viên với tiến độ, kèm mấy bạn đang cày vào đội.")
+    e.add_field(name="/tien-do [thành viên]", inline=False,
+                value=f"Còn thiếu mấy game nữa tới mốc {MOC_THANH_VIEN} "
+                      f"(vào danh bạ) với mốc {MOC_STATS} (mở full stats).")
+    e.add_field(name="/ping", inline=False,
+                value="Kiểm tra bot còn sống không, độ trễ bao nhiêu.")
+    e.add_field(name="/help", inline=False, value="Hiện bảng lệnh này.")
+    e.set_footer(text=f"Cơ chế: đủ {MOC_THANH_VIEN} game vào danh bạ, bot chào trong kênh · "
+                      f"đủ {MOC_STATS} game mở full stats, bot DM riêng báo mốc · "
+                      "chưa liên kết Riot ID thì chưa hiện stats")
+    return e
+
+
+def ping_text(latency_seconds):
+    # bot chưa nối xong thì latency là nan, đừng in "nan ms" ra kênh
+    if latency_seconds != latency_seconds:  # nan
+        return "🏓 Pong! Bot còn sống, đang nối lại nên chưa đo được độ trễ."
+    return f"🏓 Pong! Bot còn sống, độ trễ {round(latency_seconds * 1000)} ms."
+
+
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
@@ -289,7 +422,7 @@ _synced = False
 async def on_ready():
     global _synced
     if not _synced:
-        await bot.tree.sync()  # đăng ký slash command /profile với Discord
+        await bot.tree.sync()  # đăng ký mấy slash command với Discord
         _synced = True
     print(f"Bot online: {bot.user}")
 
@@ -306,13 +439,43 @@ async def profile_slash(interaction: discord.Interaction,
     user = member or interaction.user
     p = _profile_for(user)
     if not p:
+        # hiện công khai luôn, cả đội xem được hồ sơ của nhau
         await interaction.response.send_message(
             f"Chưa có hồ sơ cho **{user.display_name}**. "
-            f"Chơi đủ {MOC_THANH_VIEN} game cùng đội là vào danh bạ nhé!",
-            ephemeral=True)
+            f"Chơi đủ {MOC_THANH_VIEN} game cùng đội là vào danh bạ nhé!")
         return
     avatar = user.display_avatar.url if user.display_avatar else None
     await interaction.response.send_message(embed=profile_embed(p, avatar))
+
+
+@bot.tree.command(name="top", description="Bảng xếp hạng theo số game đã track")
+async def top_slash(interaction: discord.Interaction):
+    await interaction.response.send_message(embed=top_embed())
+
+
+@bot.tree.command(name="danhba", description="Danh sách thành viên và tiến độ")
+async def danhba_slash(interaction: discord.Interaction):
+    await interaction.response.send_message(embed=danhba_embed())
+
+
+@bot.tree.command(name="tien-do",
+                  description="Còn thiếu mấy game nữa tới mốc 5/25")
+@app_commands.describe(member="Xem tiến độ của người này (bỏ trống là của mình)")
+async def tien_do_slash(interaction: discord.Interaction,
+                        member: discord.Member = None):
+    user = member or interaction.user
+    await interaction.response.send_message(
+        embed=tiendo_embed(_profile_for(user), user.display_name))
+
+
+@bot.tree.command(name="help", description="Liệt kê các lệnh của bot")
+async def help_slash(interaction: discord.Interaction):
+    await interaction.response.send_message(embed=help_embed())
+
+
+@bot.tree.command(name="ping", description="Kiểm tra bot còn sống không")
+async def ping_slash(interaction: discord.Interaction):
+    await interaction.response.send_message(ping_text(bot.latency))
 
 
 @bot.command(help="Xem thẻ hồ sơ: !profile (lệnh chính là /profile)")

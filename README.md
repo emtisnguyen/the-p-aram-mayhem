@@ -21,9 +21,11 @@ Bản chạy thật của nhóm là một web space riêng, repo này để bả
   mở đầu Howling Abyss — Champion Select rồi Bridge of Progress), hết bài
   tự chuyển, có nút Bài tiếp với dòng tên bài đang phát và nút Âm thanh
   bật/tắt, không hiện trình phát.
-- `bot/discord_bot.py` — bot Discord: `/profile` trả thẻ hồ sơ, đủ 5 game
-  bot chào mừng trong kênh, đủ 25 game bot **DM riêng** cho người đó
-  (không nhắn kênh chung).
+- `bot/discord_bot.py` — bot Discord: `/profile` trả thẻ hồ sơ (xem được
+  của nhau, hiện công khai trong kênh), `/top` bảng xếp hạng, `/danhba`
+  danh sách thành viên, `/tien-do` xem còn thiếu mấy game, `/help`,
+  `/ping`. Đủ 5 game bot chào mừng trong kênh, đủ 25 game bot **DM riêng**
+  cho người đó (không nhắn kênh chung).
 - `docs/` — ghi lại tính năng với cơ chế track cho khỏi quên:
   [tinh-nang.md](docs/tinh-nang.md), [co-che-track.md](docs/co-che-track.md).
 
@@ -110,10 +112,19 @@ lấy bằng cách bật Developer Mode trong Discord rồi chuột phải vào 
 Copy Channel ID. Không set thì bot nhắn ngay kênh đang gõ lệnh. Mốc
 25 game không dùng kênh này, luôn DM riêng.
 
-Bot online thì gõ `/profile` trong server là thấy thẻ. Lệnh phụ:
-`!profile [@thành-viên]`, với `!track @thành-viên <W|L> [k d a] [tướng]`
-(admin, để track tay test mốc 5/25 — nhớ tag đúng người thì bot mới DM
-được mốc 25).
+Bot online thì gõ `/help` trong server là thấy hết lệnh:
+
+- `/profile [thành viên]` — xem thẻ hồ sơ của mình hoặc của người khác,
+  hiện công khai trong kênh.
+- `/top` — bảng xếp hạng theo số game đã track.
+- `/danhba` — danh sách thành viên kèm tiến độ.
+- `/tien-do [thành viên]` — còn thiếu mấy game tới mốc 5/25.
+- `/ping` — kiểm tra bot còn sống không.
+
+Chưa đủ 25 game thì mấy lệnh trên chỉ hiện tiến độ, chưa liên kết Riot ID
+thì không hiện stats. Lệnh phụ: `!profile [@thành-viên]`, với
+`!track @thành-viên <W|L> [k d a] [tướng]` (admin, để track tay test mốc
+5/25 — nhớ tag đúng người thì bot mới DM được mốc 25).
 
 Bot hiện giữ dữ liệu trong RAM, tắt là mất, chưa nối Riot API/DB. Sau này nối
 dữ liệu thật thì sửa `get_profile()` với `add_game()` trong
