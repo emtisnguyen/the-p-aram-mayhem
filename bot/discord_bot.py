@@ -3,7 +3,9 @@
 # Đủ 25 game mở full stats, mốc này chỉ DM riêng cho người đó, không nhắn kênh chung.
 # Dữ liệu đang để trong RAM (khởi động lại là mất), chưa nối Riot API/DB.
 # Chạy: pip install "discord.py>=2.3" rồi set DISCORD_TOKEN, python bot/discord_bot.py
-# Token chỉ để ở biến môi trường, tuyệt đối không ghi vào code/repo.
+# Không set biến môi trường thì bot tự đọc file .env ở thư mục gốc hoặc thư mục bot/
+# (DISCORD_TOKEN=..., DISCORD_CHANNEL_ID=...). File .env đã có trong .gitignore,
+# token tuyệt đối không ghi vào code/repo.
 # Bật Message Content Intent + Server Members Intent trong Developer Portal
 # (lệnh !track của admin cần đọc nội dung tin nhắn).
 
@@ -11,15 +13,44 @@ import os
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
+from pathlib import Path
 
 import discord
 from discord import app_commands
 from discord.ext import commands
 
-TOKEN = os.environ.get("DISCORD_TOKEN", "")
+
+def doc_env():
+    """Biến môi trường trống thì đọc thêm file .env ở gốc repo và thư mục bot.
+
+    Biến môi trường set sẵn luôn thắng, .env trong bot/ thắng .env ở gốc.
+    Tự parse cho đỡ phải cài thêm python-dotenv, format KEY=value là đủ.
+    """
+    thu_muc_bot = Path(__file__).resolve().parent
+    gia_tri = {}
+    for duong_dan in (thu_muc_bot.parent / ".env", thu_muc_bot / ".env"):
+        if not duong_dan.is_file():
+            continue
+        for dong in duong_dan.read_text(encoding="utf-8").splitlines():
+            dong = dong.strip()
+            if not dong or dong.startswith("#") or "=" not in dong:
+                continue
+            ten, _, gt = dong.partition("=")
+            ten = ten.strip().removeprefix("export ").strip()
+            gt = gt.strip().strip('"').strip("'")
+            if ten:
+                gia_tri[ten] = gt
+    for ten, gt in gia_tri.items():
+        if not os.environ.get(ten, "").strip():
+            os.environ[ten] = gt
+
+
+doc_env()
+
+TOKEN = os.environ.get("DISCORD_TOKEN", "").strip()
 # kênh nhận thông báo thành viên mới (mốc 5), không set thì bot nhắn ngay kênh gõ lệnh.
 # Mốc 25 không dùng kênh này, luôn DM riêng.
-CHANNEL_ID = os.environ.get("DISCORD_CHANNEL_ID", "")
+CHANNEL_ID = os.environ.get("DISCORD_CHANNEL_ID", "").strip()
 CHANNEL_ID = int(CHANNEL_ID) if CHANNEL_ID.isdigit() else None
 
 MOC_THANH_VIEN = 5
@@ -344,5 +375,6 @@ async def notify(ctx, p, moc, member=None):
 
 if __name__ == "__main__":
     if not TOKEN:
-        raise SystemExit("Chưa set DISCORD_TOKEN. Set token của bot vào biến môi trường rồi chạy lại.")
+        raise SystemExit("Chưa có DISCORD_TOKEN. Set biến môi trường, hoặc tạo file .env "
+                         "ở thư mục gốc/thư mục bot với dòng DISCORD_TOKEN=... rồi chạy lại.")
     bot.run(TOKEN)
