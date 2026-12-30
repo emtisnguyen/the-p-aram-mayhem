@@ -65,9 +65,12 @@ nav.tabs button{appearance:none;border:1px solid transparent;background:transpar
 nav.tabs button:hover{color:var(--gold)}
 nav.tabs button.on{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03231d}
 @media(max-width:640px){nav.tabs{margin-left:0;width:100%}nav.tabs button{flex:1;padding:10px 4px;font-size:14px}nav.tabs button[data-scroll]{flex:1.4}}
-/* thanh âm lượng vàng + nút loa bật/tắt nhạc Custom, nằm kế nhau trên header */
+/* thanh âm lượng vàng + nút loa bật/tắt nhạc, nằm kế nhau trên header,
+   dùng chung cho nhạc Custom và nhạc Hướng dẫn build; trang chủ không nhạc
+   nên ẩn hẳn, chỉ hiện khi đang ở Custom hoặc Hướng dẫn build */
 .header-vol{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0;
   color:var(--gold);font-size:13.5px;font-weight:700;white-space:nowrap}
+.header-vol[hidden]{display:none}
 .header-vol label{display:flex;align-items:center;gap:8px}
 .header-vol input[type=range]{width:104px;flex:0 0 auto;accent-color:var(--gold);cursor:pointer}
 .header-vol .vol-num{width:42px;flex:0 0 42px;text-align:right;color:var(--gold);
@@ -197,6 +200,8 @@ tr:last-child td{border-bottom:none}
   clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px))}
 .music-row{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 .music-hint{flex:1;min-width:0;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+#buildMusicHint{margin:-8px 0 16px}
+/* trình phát nhạc ẩn nằm ngoài hai kênh để phát được ở cả Custom lẫn Hướng dẫn build */
 #musicPlayer{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .add-row{display:flex;gap:10px;flex-wrap:wrap}
 .add-row input[type=text]{flex:1;min-width:220px;padding:13px 16px;border:1px solid var(--line);
@@ -301,13 +306,13 @@ footer .wrap{display:grid;gap:10px}
       <button type="button" data-scroll="build-do-loi">Hướng dẫn build</button>
       <button type="button" data-go="custom">Custom</button>
     </nav>
-    <div class="header-vol">
+    <div class="header-vol" id="headerVol" hidden>
       <label>Âm lượng
-        <input type="range" id="musicVolume" min="0" max="100" step="1" value="70" aria-label="Âm lượng nhạc Custom">
+        <input type="range" id="musicVolume" min="0" max="100" step="1" value="70" aria-label="Âm lượng nhạc">
         <span class="vol-num" id="musicVolumeNum">70%</span>
       </label>
       <button class="vol-toggle" id="musicToggle" type="button" aria-pressed="true"
-        aria-label="Tắt âm thanh nhạc Custom" title="Tắt âm thanh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg></button>
+        aria-label="Tắt âm thanh nhạc" title="Tắt âm thanh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg></button>
     </div>
   </div>
 </header>
@@ -423,6 +428,7 @@ footer .wrap{display:grid;gap:10px}
     <p class="sec-desc">Tra nhanh trước khi vào trận: core build 3 món, đồ phổ biến, đồ đầu, giày,
       phép bổ trợ, lõi được pick nhiều nhất và lõi thắng cao nhất của từng tướng.
       Di chuột lên icon để xem tên với giá. Dữ liệu patch 26.24, đủ <b>173/173 tướng</b>.</p>
+    <p class="music-hint" id="buildMusicHint" hidden></p>
     <div class="build-tools">
       <input type="search" id="buildSearch" placeholder="Tìm tướng… (vd: Yasuo, Braum, Kaisa)" autocomplete="off">
       <select id="buildRole" aria-label="Lọc theo vai trò">
@@ -465,7 +471,6 @@ footer .wrap{display:grid;gap:10px}
     <div class="music-row">
       <p class="music-hint" id="musicHint" hidden></p>
     </div>
-    <div id="musicPlayer" aria-hidden="true"></div>
 
     <form class="add-row" id="addForm">
       <input type="text" id="nameInput" placeholder="Nhập tên người chơi rồi nhấn Enter…" maxlength="40" autocomplete="off">
@@ -506,6 +511,8 @@ footer .wrap{display:grid;gap:10px}
 </div>
 
 </main>
+
+<div id="musicPlayer" aria-hidden="true"></div>
 
 <footer>
   <div class="wrap">
@@ -555,8 +562,9 @@ function moKenh(ten, cuonLenDau = true) {
     b.classList.toggle('on', b.dataset.go === ten))
   history.replaceState(null, '', ten === 'home' ? '#trang-chu' : '#' + ten)
   if (cuonLenDau) scrollTo({ top: 0 })
-  if (ten === 'custom') { inCustom = true; phatNhac() }
-  else { inCustom = false; dungNhac() }
+  // vào Custom phát bài của Custom, về trang chủ thì dừng nhạc đang phát
+  if (ten === 'custom') phatNhac('custom')
+  else dungNhac()
   veNen()
 }
 document.querySelectorAll('[data-go]').forEach(el =>
@@ -564,6 +572,10 @@ document.querySelectorAll('[data-go]').forEach(el =>
 document.querySelectorAll('[data-scroll]').forEach(el =>
   el.addEventListener('click', () => {
     if (view !== 'home') moKenh('home', false)
+    // bấm Hướng dẫn build là phát Bridge of Progress ngay trong cú chạm này,
+    // bấm sang mục khác trên trang chủ là rời build nên dừng nhạc
+    if (el.dataset.scroll === 'build-do-loi') phatNhac('build', true)
+    else dungNhac()
     document.getElementById(el.dataset.scroll)
       .scrollIntoView({ behavior: 'smooth' })
   }))
@@ -924,13 +936,18 @@ $('buildGrid').addEventListener('click', e => {
   $(id).addEventListener('input', veBuild))
 veBuild()
 
-// ===== nhạc Custom: 1 bài full, tự phát khi vào Custom, hết bài lặp lại =====
-// Phát bằng trình phát YouTube ẩn, rời mục Custom thì dừng, không hiện tên bài.
-// Âm lượng chỉnh bằng thanh vàng trên header, mức đã chỉnh hiện cạnh thanh
-// và được nhớ cho lần sau. Nút loa kế thanh đó bật/tắt tiếng.
-const MUSIC_VIDEO = 'zF2MtrHuw5M'
+// ===== nhạc nền: Custom là Howling Abyss, Hướng dẫn build là Bridge of Progress =====
+// Một trình phát YouTube ẩn dùng chung cho cả hai mục, không hiện tên bài.
+// Vào mục nào tự phát full bài của mục đó, hết bài lặp lại từ đầu, rời mục thì
+// dừng. Âm lượng chỉnh bằng thanh vàng trên header, mức đã chỉnh hiện cạnh
+// thanh và được nhớ cho lần sau. Nút loa kế thanh đó bật/tắt tiếng cả hai bài.
+// Trang chủ không nhạc nên thanh vàng với nút loa ẩn, chỉ hiện ở hai mục trên.
+const NHAC = { custom: 'zF2MtrHuw5M', build: '6_mQ6jMkTVI' }
 let ytPlayer = null, ytReady = false, ytDangTai = false
-let soundOn = true, inCustom = false, muonPhat = false
+let soundOn = true, muonPhat = false
+let vungNhac = null // 'custom' | 'build' | null: mục đang phát nhạc
+let baiDangTai = null // mã video đang nạp trong trình phát
+let choDenBuild = false, henDenBuild = null // vừa bấm Hướng dẫn build, đang cuộn tới
 let amLuong = 70
 try {
   const luu = parseInt(localStorage.getItem('aram-music-volume'), 10)
@@ -940,8 +957,20 @@ $('musicVolume').value = amLuong
 function veAmLuong() { $('musicVolumeNum').textContent = amLuong + '%' }
 veAmLuong()
 function nhacHint(chu) {
-  $('musicHint').textContent = chu || ''
-  $('musicHint').hidden = !chu
+  // dòng nhắc chỉ hiện ở mục đang phát nhạc, mục còn lại giấu đi
+  for (const [vung, id] of [['custom', 'musicHint'], ['build', 'buildMusicHint']]) {
+    const el = $(id)
+    el.textContent = vungNhac === vung ? (chu || '') : ''
+    el.hidden = !(vungNhac === vung && chu)
+  }
+}
+function veThanhNhac() {
+  // chỉ Custom và Hướng dẫn build mới hiện thanh âm lượng + nút loa trên header
+  $('headerVol').hidden = !vungNhac
+}
+function buildTrongTam() {
+  const r = $('build-do-loi').getBoundingClientRect()
+  return r.top <= innerHeight * 0.55 && r.bottom >= innerHeight * 0.45
 }
 function apAmLuong() {
   if (!ytReady) return
@@ -958,49 +987,74 @@ function taiTrinhPhat() {
   document.head.appendChild(tag)
 }
 window.onYouTubeIframeAPIReady = function () {
+  baiDangTai = NHAC.custom
   ytPlayer = new YT.Player('musicPlayer', {
-    videoId: MUSIC_VIDEO,
+    videoId: NHAC.custom,
     playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, loop: 1,
-      playlist: MUSIC_VIDEO, playsinline: 1, rel: 0, modestbranding: 1 },
+      playlist: NHAC.custom, playsinline: 1, rel: 0, modestbranding: 1 },
     events: {
       onReady: () => {
         ytReady = true
         apAmLuong()
-        if (inCustom && soundOn && muonPhat) phatNhac()
+        if (vungNhac && soundOn && muonPhat) phatNhac()
       },
       onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING) nhacHint('')
-        else if (e.data === YT.PlayerState.ENDED && inCustom && soundOn) {
+        else if (e.data === YT.PlayerState.ENDED && vungNhac && soundOn && muonPhat) {
           ytPlayer.seekTo(0); ytPlayer.playVideo() // hết bài lặp lại từ đầu
         }
       },
-      onError: () => nhacHint('Nhạc chưa phát được, thử chạm lại vào mục Custom.')
+      onError: () => nhacHint('Nhạc chưa phát được, thử chạm lại vào trang.')
     }
   })
 }
-function phatNhac() {
+function phatNhac(vung, dangCuonToi = false) {
+  if (vung) vungNhac = vung
+  veThanhNhac()
+  if (!vungNhac) return
   muonPhat = true
+  if (vung === 'build') {
+    // bấm menu thì đang cuộn tới mục build, chờ tới nơi mới tính là rời mục;
+    // cuộn dở dang không tới nơi thì hết giờ chờ là dừng nhạc, ẩn thanh loa
+    choDenBuild = dangCuonToi
+    clearTimeout(henDenBuild)
+    if (choDenBuild) henDenBuild = setTimeout(() => {
+      if (vungNhac === 'build' && choDenBuild && !buildTrongTam()) dungNhac()
+      choDenBuild = false
+    }, 4000)
+  }
   if (!soundOn) return
   if (!ytReady) { taiTrinhPhat(); return }
   apAmLuong()
-  try { ytPlayer.playVideo() } catch (e) {} // gọi thẳng trong cú chạm vào Custom
+  try {
+    // đổi mục thì nạp bài của mục đó phát từ đầu, ở yên một mục thì phát tiếp
+    if (baiDangTai !== NHAC[vungNhac]) {
+      baiDangTai = NHAC[vungNhac]
+      ytPlayer.loadVideoById(baiDangTai)
+    } else ytPlayer.playVideo()
+  } catch (e) {}
   // iPhone có thể chặn phát tiếng khi chưa chạm trang: nhắc chạm một cái là lên
   setTimeout(() => {
-    if (inCustom && soundOn && ytReady &&
-        ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING)
+    if (vungNhac && soundOn && muonPhat && ytReady &&
+        ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING &&
+        ytPlayer.getPlayerState() !== YT.PlayerState.BUFFERING)
       nhacHint('Chạm vào trang để bật nhạc.')
   }, 1500)
 }
 function dungNhac() {
+  vungNhac = null
+  veThanhNhac()
   muonPhat = false
+  choDenBuild = false
+  clearTimeout(henDenBuild)
   if (ytReady) { try { ytPlayer.pauseVideo() } catch (e) {} }
   nhacHint('')
 }
-// vào thẳng link #custom mà trình duyệt chặn phát tiếng thì chạm/gõ phím lần đầu là nhạc lên
+// trình duyệt chặn phát tiếng thì chạm/gõ phím lần đầu là nhạc của mục đang ở lên
 ;['pointerdown', 'keydown'].forEach(ev =>
   addEventListener(ev, e => {
     if (e.target.closest && e.target.closest('#musicToggle, #musicVolume')) return
-    if (inCustom && soundOn && ytReady &&
+    if (vungNhac && soundOn && muonPhat && ytReady &&
         ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING) phatNhac()
   }, { passive: true }))
 $('musicVolume').addEventListener('input', e => {
@@ -1008,7 +1062,7 @@ $('musicVolume').addEventListener('input', e => {
   veAmLuong()
   try { localStorage.setItem('aram-music-volume', amLuong) } catch (err) {}
   apAmLuong()
-  if (inCustom && soundOn && amLuong > 0 && ytReady &&
+  if (vungNhac && soundOn && amLuong > 0 && ytReady &&
       ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING) phatNhac()
 })
 // icon loa: đang bật thì có sóng âm, tắt thì gạch chéo
@@ -1019,14 +1073,38 @@ function veNutLoa() {
   nut.innerHTML = soundOn ? LOA_BAT : LOA_TAT
   nut.classList.toggle('off', !soundOn)
   nut.setAttribute('aria-pressed', soundOn)
-  nut.setAttribute('aria-label', soundOn ? 'Tắt âm thanh nhạc Custom' : 'Bật âm thanh nhạc Custom')
+  nut.setAttribute('aria-label', soundOn ? 'Tắt âm thanh nhạc' : 'Bật âm thanh nhạc')
   nut.title = soundOn ? 'Tắt âm thanh' : 'Bật âm thanh'
 }
 veNutLoa()
+veThanhNhac()
 $('musicToggle').onclick = () => {
   soundOn = !soundOn
   veNutLoa()
-  if (soundOn && inCustom) phatNhac(); else dungNhac()
+  // tắt loa chỉ tạm dừng bài của mục đang ở, bật lại là phát tiếp bài đó
+  if (soundOn) { if (vungNhac) phatNhac() }
+  else {
+    muonPhat = false
+    if (ytReady) { try { ytPlayer.pauseVideo() } catch (e) {} }
+    nhacHint('')
+  }
+}
+// cuộn tay vào mục Hướng dẫn build cũng phát Bridge of Progress,
+// cuộn ra khỏi mục (lên trên hay xuống footer) thì dừng
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (view !== 'home') continue
+      if (e.isIntersecting) {
+        choDenBuild = false
+        if (vungNhac !== 'build') phatNhac('build')
+      } else if (vungNhac === 'build') {
+        // mục build còn ở phía dưới là đang cuộn tới sau cú bấm, chưa dừng vội
+        const conOPhiaDuoi = e.boundingClientRect.top > innerHeight / 2
+        if (!choDenBuild || !conOPhiaDuoi) dungNhac()
+      }
+    }
+  }, { rootMargin: '-45% 0px -45% 0px' }).observe($('build-do-loi'))
 }
 // mở đúng kênh theo link (#custom), còn lại về trang chủ
 if (location.hash === '#custom') moKenh('custom')
