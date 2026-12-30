@@ -10,18 +10,15 @@ Bản chạy thật của nhóm là một web space riêng, repo này để bả
 
 ## Có gì trong này
 
-- `index.html` — trang tĩnh 1 file (HTML/CSS/JS thuần): hero cầu băng, lobby
-  trận đang diễn ra (đồng hồ trận, Game ID, số trận hôm nay, huy hiệu LIVE),
-  mục thành viên, bảng xếp hạng, thẻ hồ sơ (huy hiệu, ngày gia nhập, giờ
-  chơi), lịch sử trận (lọc thắng/thua, tìm tướng, chi tiết K/D/A, CS, phép bổ
-  trợ, trang bị, lõi nâng cấp) và phần **Custom 5vs5** chạy thật (nhập tên
-  vào phòng chờ, ghim người vào Xanh/Đỏ, bấm chia đội bốc ngẫu nhiên đủ
-  5 vs 5). Vào mục Custom là nhạc nền nổi lên: danh sách 32 bài nhạc chọn
-  tướng / nhạc map ARAM chính thức của League of Legends Music (Apple Music
-  preview, mỗi bài ~30 giây nối tiếp nhau ~16 phút, mở đầu Howling Abyss —
-  Champion Select rồi Bridge of Progress), hết bài tự chuyển, có nút Bài
-  tiếp với dòng tên bài đang phát và nút Âm thanh bật/tắt, không hiện trình
-  phát.
+- `index.html` — trang tĩnh 1 file (HTML/CSS/JS thuần): hero cầu băng, mục
+  thành viên, bảng xếp hạng, thẻ profile và phần **Custom 5vs5** chạy thật
+  (nhập tên vào phòng chờ, ghim người vào Xanh/Đỏ, bấm chia đội bốc ngẫu
+  nhiên đủ 5 vs 5). Vào mục Custom là nhạc nền nổi lên: danh sách 32 bài nhạc
+  chọn tướng / nhạc map ARAM chính thức của League of Legends Music (Apple
+  Music preview, mỗi bài ~30 giây nối tiếp nhau ~16 phút, mở đầu Howling
+  Abyss — Champion Select rồi Bridge of Progress), hết bài tự chuyển, có nút
+  Bài tiếp với dòng tên bài đang phát và nút Âm thanh bật/tắt, không hiện
+  trình phát.
 - `bot/discord_bot.py` — bot Discord: `!profile [tên]` trả thẻ hồ sơ, chạm
   mốc 5/25 game thì tự nhắn thông báo.
 - `docs/` — ghi lại tính năng với cơ chế track cho khỏi quên:
@@ -48,12 +45,10 @@ python -m http.server 8000
 # mở http://localhost:8000
 ```
 
-Lưu ý nhỏ: bản tĩnh không có cơ sở dữ liệu nên lobby/thành viên/bảng xếp
-hạng/hồ sơ/lịch sử trận đang để trạng thái trống rõ ràng (ghi rõ là mẫu/chưa
-có dữ liệu, không bịa số). Dữ liệu người chơi thật lưu ở bản đầy đủ của nhóm;
-bản công khai muốn hiện số thật thì cần nối cơ sở dữ liệu ngoài. Phần chia
-đội 5vs5 với nhạc Custom thì dùng thật được ngay. Ảnh tướng tải từ CDN của
-Riot nên cần mạng mới hiện.
+Lưu ý nhỏ: bản tĩnh chưa nối dữ liệu thật nên thành viên/bảng xếp hạng/profile
+đang để mẫu trống (có ghi rõ là mẫu, không bịa số). Phần chia đội 5vs5 với
+nhạc Custom thì dùng thật được ngay. Ảnh tướng tải từ CDN của Riot nên cần
+mạng mới hiện.
 
 ## Chạy bot
 

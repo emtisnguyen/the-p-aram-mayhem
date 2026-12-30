@@ -120,26 +120,6 @@ td.rank{font-weight:800;color:var(--gold);width:56px}
 .now-playing{flex:1;min-width:220px;color:var(--muted);font-size:14px}
 .now-playing b{color:var(--ice);font-weight:600}
 #musicAudio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.live-badge{display:inline-flex;align-items:center;gap:7px;padding:3px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:800;letter-spacing:1.5px}
-.live-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-.lobby-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:16px}
-.lobby-cell{border:1px solid var(--line);border-radius:12px;padding:16px;background:rgba(11,22,38,.65)}
-.lobby-cell .k{font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
-.lobby-cell .v{font-size:24px;font-weight:800;color:var(--ice);margin-top:4px}
-.lobby-cell .v.small{font-size:16px}
-.badge-row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.badge-chip{padding:4px 12px;border-radius:999px;font-size:13px;border:1px dashed var(--line);color:var(--muted)}
-.history-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
-.history-tools input[type=search]{flex:1;min-width:220px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:15px}
-.history-tools input[type=search]:focus{outline:2px solid var(--ice2)}
-.filter-btn[aria-pressed="true"]{background:linear-gradient(135deg,var(--ice2),#1b7fb8);border-color:transparent;color:#04121f;font-weight:700}
-.match-detail{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:18px;background:color-mix(in srgb,var(--card) 92%,transparent)}
-.match-detail h3{font-size:17px;margin-bottom:10px}
-.match-line{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:15px;margin-bottom:14px}
-.match-line b{color:var(--text)}
-.slot-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:6px 0 12px}
-.mini-slot{width:38px;height:38px;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:14px}
-.slot-label{font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:10px}
 .vs{text-align:center;font-weight:900;font-size:22px;color:var(--gold);letter-spacing:2px;margin:14px 0 4px}
 .result-note{text-align:center;color:var(--green);font-weight:700;min-height:24px;margin-top:12px}
 .hint{color:var(--muted);font-size:14px;margin-top:14px}
@@ -231,22 +211,6 @@ footer .wrap{display:grid;gap:10px}
       </div>
     </div>
   </section>
-  <section id="dang-giao-tranh">
-    <div class="sec-head"><span class="tag">Đang giao tranh</span><h2>Lobby trận đang diễn ra</h2></div>
-    <p class="sec-desc">Ai đang trong trận thì hiện ở đây kèm đồng hồ trận. Bản tĩnh
-      chưa nối dữ liệu nên chưa có trận nào để hiện — không bịa số đâu.</p>
-    <div class="card">
-      <span class="live-badge"><span class="dot"></span>LIVE — chưa có trận</span>
-      <div class="lobby-grid">
-        <div class="lobby-cell"><p class="k">Đồng hồ trận</p><p class="v">--:--</p></div>
-        <div class="lobby-cell"><p class="k">Game ID</p><p class="v small">Chưa ghi</p></div>
-        <div class="lobby-cell"><p class="k">Số trận hôm nay</p><p class="v">—</p></div>
-        <div class="lobby-cell"><p class="k">Map</p><p class="v small">Chưa có trận</p></div>
-      </div>
-      <p class="hint">Dữ liệu trận thật nằm ở bản đầy đủ của nhóm; bản tĩnh công khai
-        muốn hiện số thật thì cần nối cơ sở dữ liệu ngoài.</p>
-    </div>
-  </section>
   <section id="thanh-vien">
     <div class="sec-head"><span class="tag">Danh bạ</span><h2><img class="lol-icon sec-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3165.png" alt="Quỷ Thư Morello" data-tip="Danh bạ — Quỷ Thư Morello"> Thành viên</h2></div>
     <p class="sec-desc">Đủ 5 game là tự có tên ở đây. Bản tĩnh này chưa nối dữ liệu thật
@@ -255,17 +219,17 @@ footer .wrap{display:grid;gap:10px}
       <div class="card">
         <span class="sample-badge">Thẻ mẫu</span>
         <h3><span class="champ-mini"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Ashe.png" alt="Icon Ashe" data-tip="Tướng tủ mẫu: Ashe (thẻ mẫu, chưa có dữ liệu thật)"> Tên thành viên</span></h3>
-        <p>Riot ID: —<br>Số game đã track: —<br>Huy hiệu: chưa có<br>Ngày gia nhập: —<br>Giờ chơi: chưa cập nhật<br>Trạng thái: chờ đủ 5 game</p>
+        <p>Riot ID: —<br>Số game đã track: —<br>Trạng thái: chờ đủ 5 game</p>
       </div>
       <div class="card">
         <span class="sample-badge">Thẻ mẫu</span>
         <h3><span class="champ-mini"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Lux.png" alt="Icon Lux" data-tip="Tướng tủ mẫu: Lux (thẻ mẫu, chưa có dữ liệu thật)"> Tên thành viên</span></h3>
-        <p>Riot ID: —<br>Số game đã track: —<br>Huy hiệu: chưa có<br>Ngày gia nhập: —<br>Giờ chơi: chưa cập nhật<br>Trạng thái: thành viên (≥ 5 game)</p>
+        <p>Riot ID: —<br>Số game đã track: —<br>Trạng thái: thành viên (≥ 5 game)</p>
       </div>
       <div class="card">
         <span class="sample-badge">Thẻ mẫu</span>
         <h3><span class="champ-mini"><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Ezreal.png" alt="Icon Ezreal" data-tip="Tướng tủ mẫu: Ezreal (thẻ mẫu, chưa có dữ liệu thật)"> Tên thành viên</span></h3>
-        <p>Riot ID: —<br>Số game đã track: —<br>Huy hiệu: chưa có<br>Ngày gia nhập: —<br>Giờ chơi: chưa cập nhật<br>Trạng thái: đã mở stats (≥ 25 game)</p>
+        <p>Riot ID: —<br>Số game đã track: —<br>Trạng thái: đã mở stats (≥ 25 game)</p>
       </div>
     </div>
   </section>
@@ -283,59 +247,6 @@ footer .wrap{display:grid;gap:10px}
         <tr><td class="rank">3</td><td class="muted">— (mẫu trống)</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td></tr>
       </tbody>
     </table>
-  </section>
-  <section id="ho-so">
-    <div class="sec-head"><span class="tag">Hồ sơ</span><h2>Thẻ hồ sơ thành viên</h2></div>
-    <p class="sec-desc">Thẻ mẫu trống để xem bố cục: huy hiệu, ngày gia nhập, giờ chơi
-      và stats chỉ hiện khi có dữ liệu thật (đủ 25 game mới mở stats).</p>
-    <div class="profile-card">
-      <div class="profile-banner"></div>
-      <div class="profile-body">
-        <img class="avatar" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Lux.png" alt="Icon Lux (thẻ mẫu)">
-        <h3>Tên thành viên <span class="sample-badge">Thẻ mẫu</span></h3>
-        <p class="muted">Riot ID: — · Discord: —</p>
-        <div class="badge-row">
-          <span class="badge-chip">Huy hiệu: chưa có</span>
-          <span class="badge-chip">Ngày gia nhập: —</span>
-          <span class="badge-chip">Giờ chơi: chưa cập nhật</span>
-        </div>
-        <div class="stat-row">
-          <div class="stat"><p class="v">—</p><p class="k">Tỉ lệ thắng</p></div>
-          <div class="stat"><p class="v">—</p><p class="k">KDA</p></div>
-          <div class="stat"><p class="v">—</p><p class="k">Số game</p></div>
-        </div>
-        <p class="muted">Tướng tủ: —</p>
-        <div class="recent"><span>Trận gần nhất: chưa có dữ liệu</span></div>
-      </div>
-    </div>
-  </section>
-  <section id="lich-su">
-    <div class="sec-head"><span class="tag">Lịch sử trận</span><h2>Các trận đã ghi</h2></div>
-    <p class="sec-desc">Lọc thắng/thua, tìm theo tên tướng, bấm vào một trận để xem
-      chi tiết. Bản tĩnh chưa nối dữ liệu nên danh sách đang trống.</p>
-    <div class="history-tools">
-      <button class="btn btn-sm filter-btn" type="button" data-filter="all" aria-pressed="true">Tất cả</button>
-      <button class="btn btn-sm filter-btn" type="button" data-filter="win" aria-pressed="false">Thắng</button>
-      <button class="btn btn-sm filter-btn" type="button" data-filter="loss" aria-pressed="false">Thua</button>
-      <input type="search" id="champSearch" placeholder="Tìm theo tên tướng…" autocomplete="off">
-    </div>
-    <div class="empty-note" id="historyEmpty">Chưa có trận nào được ghi ở bản tĩnh này.</div>
-    <div class="match-detail" style="margin-top:18px">
-      <span class="sample-badge">Khung chi tiết một trận — mẫu trống</span>
-      <h3>Kết quả: — · Tướng: —</h3>
-      <div class="match-line">
-        <span>K/D/A <b>— / — / —</b></span>
-        <span>CS <b>—</b></span>
-        <span>Thời lượng <b>—</b></span>
-        <span>Game ID <b>chưa ghi</b></span>
-      </div>
-      <p class="slot-label">Phép bổ trợ</p>
-      <div class="slot-row"><span class="mini-slot" title="Chưa ghi phép bổ trợ">?</span><span class="mini-slot" title="Chưa ghi phép bổ trợ">?</span></div>
-      <p class="slot-label">Trang bị</p>
-      <div class="slot-row"><span class="mini-slot">·</span><span class="mini-slot">·</span><span class="mini-slot">·</span><span class="mini-slot">·</span><span class="mini-slot">·</span><span class="mini-slot">·</span></div>
-      <p class="slot-label">Lõi nâng cấp</p>
-      <p class="muted">Chưa ghi lõi nâng cấp cho trận này.</p>
-    </div>
   </section>
   <section id="custom">
     <div class="sec-head"><h2><img class="lol-icon sec-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/Blitzcrank.png" alt="Blitzcrank" data-tip="Custom — Blitzcrank kéo ai vào đội nào"> Custom</h2></div>
@@ -559,25 +470,6 @@ $('sampleBtn').onclick = () => {
 $('clearBtn').onclick = () => { players = []; note.textContent = ''; ve() }
 
 ve()
-
-// lọc lịch sử trận: bản tĩnh chưa có dữ liệu nên lọc/tìm chỉ đổi dòng trống,
-// nối dữ liệu thật vào đây sau (dữ liệu người chơi lưu ở bản đầy đủ)
-let historyFilter = 'all'
-function veLichSu() {
-  const q = $('champSearch').value.trim()
-  $('historyEmpty').textContent = (historyFilter !== 'all' || q)
-    ? 'Không có trận nào khớp bộ lọc này — bản tĩnh chưa nối dữ liệu trận.'
-    : 'Chưa có trận nào được ghi ở bản tĩnh này.'
-}
-document.querySelectorAll('.filter-btn').forEach(btn => {
-  btn.onclick = () => {
-    historyFilter = btn.dataset.filter
-    document.querySelectorAll('.filter-btn').forEach(b =>
-      b.setAttribute('aria-pressed', b === btn))
-    veLichSu()
-  }
-})
-$('champSearch').addEventListener('input', veLichSu)
 
 // nhạc Custom: danh sách 32 bài nhạc chọn tướng / nhạc map ARAM chính thức
 // (Apple Music preview của League of Legends Music, mỗi bài ~30 giây nối tiếp
