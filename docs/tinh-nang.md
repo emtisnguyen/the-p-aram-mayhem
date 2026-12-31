@@ -30,6 +30,18 @@ riêng; repo này giữ bản tĩnh, code bot với tài liệu.
   `/radar` thẻ phòng live, chọn trận chụp snapshot hai đội 5v5, lật
   trang Trước/Tiếp. Trận cũ chưa có snapshot 10 người thì phần phân
   tích ghi rõ chưa có dữ liệu.
+- Dự đoán vui trận custom (chỉ Discord): chỉ mở khi spectator-v5 trả
+  `gameType=CUSTOM_GAME` với gameMode ARAM/KIWI, không mở cho ARAM
+  thường/Mayhem matchmaking. Nút chọn đội thắng + menu chọn MVP trong
+  snapshot ở thông báo trận custom hoặc khi chọn snapshot trong
+  `/radar`; mỗi người một phiếu, đổi trước khi khóa (2 phút từ lúc mở
+  hoặc đồng hồ trận qua 5 phút). Đúng đội +10 điểm vui, đúng MVP +20,
+  đúng cả hai cộng chuỗi dự đoán; `/du-doan` bảng tuần/toàn thời gian,
+  `/du-doan-mo` xem trận đang mở + số phiếu hai đội. Match-v5 khóa
+  thường không trả kết quả custom nên người đã link trong trận hoặc
+  quản trị chốt tay đội thắng + MVP trong `/du-doan-mo` sau trận, chống
+  chốt/trả điểm trùng qua restart, kết quả đăng kênh thông báo một lần.
+  Custom không tính mốc 5/25, không vào stats/trang công khai.
 - Nhạc Custom: một bài full Howling Abyss — Champion Select (bản Updated
   Client) phát lặp bằng trình phát ẩn khi vào mục Custom, rời mục dừng,
   có tên bài đang phát + thanh chỉnh âm lượng nhớ mức đã chỉnh + nút Âm

@@ -61,6 +61,32 @@ trả về: cả ba cầu Howling Abyss, Butcher's Bridge, Koeshin's Crossing hi
 cùng một mã map nên bot báo chưa rõ cầu nào thay vì đoán; sau này Riot tách
 mã thì khai thêm qua `RIOT_LIVE_MAP_IDS` trong `.env`.
 
+## Dự đoán vui trận custom
+
+Spectator-v5 phân biệt loại trận bằng `gameType`
+(`CUSTOM_GAME`/`MATCHED_GAME`/`TUTORIAL_GAME`), custom có
+`gameQueueConfigId` 0. Bot chỉ mở Dự đoán vui khi `gameType` là
+`CUSTOM_GAME` và `gameMode` là ARAM/KIWI; thiếu `gameType` thì không mở,
+trận ARAM thường/Mayhem matchmaking không bao giờ có dự đoán. Phòng
+custom của người đã link vẫn hiện ở `/ingame`/`/radar` (ghi "Custom
+ARAM") nhưng không xuất ra trang công khai, không tính vào mốc 5/25 hay
+stats — vòng quét match-v5 chỉ hỏi queue 450/2400 và `parse_match` chặn
+thẳng trận `CUSTOM_GAME`/queueId 0.
+
+Phiếu lưu cùng `profiles.json` theo mã trận: mỗi người Discord một
+phiếu (đội thắng + MVP), đổi được tới mốc khóa là 2 phút sau khi mở
+hoặc đồng hồ trận 5 phút, mốc nào tới trước; sau khóa nút/menu báo rõ
+đã khóa, trận đã kết thúc thì không nhận phiếu. Match-v5 với khóa
+thường không trả lịch sử/kết quả custom (cần người chơi đồng ý qua RSO
+hoặc tournament code) nên bot không tự bịa kết quả: khi radar không còn
+thấy trận, người đã link có mặt trong trận custom đó (spectator không
+cho biết ai tạo phòng) hoặc quản trị chốt đội thắng + MVP trong
+`/du-doan-mo`, ghi rõ người chốt, chỉ chốt một lần theo mã trận kể cả
+sau restart, kết quả đăng vào kênh thông báo một lần. Đúng đội +10 điểm
+vui, đúng MVP +20, đúng cả hai cộng thêm chuỗi dự đoán; `/du-doan` xem
+bảng tuần (thứ Hai–Chủ nhật GMT+7) và toàn thời gian, điểm/danh hiệu
+Nhà tiên tri cầu băng hiện trong `/profile` kể cả chưa đủ 25 game.
+
 ## Đưa dữ liệu lên trang công khai
 
 Hồ sơ gốc vẫn nằm ở `bot/data/profiles.json` trên máy chạy bot. Sau mỗi

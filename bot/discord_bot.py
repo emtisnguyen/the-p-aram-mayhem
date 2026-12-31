@@ -38,6 +38,19 @@
 # thì bot báo một lần vào kênh đó kèm snapshot hai đội, chống trùng theo
 # mã trận và nhớ qua restart (lưu cùng profiles.json); chưa cấu hình
 # kênh thì chỉ /radar hiện, /health báo rõ.
+# Dự đoán vui CHỈ mở ở trận custom ARAM (spectator-v5 trả
+# gameType=CUSTOM_GAME), tuyệt đối không mở cho ARAM thường/Mayhem
+# matchmaking: nút chọn đội thắng + menu chọn MVP trong snapshot, mỗi
+# người một phiếu, đổi được trước khi khóa (2 phút từ lúc mở hoặc đồng
+# hồ trận qua 5 phút, mốc nào tới trước). Match-v5 với khóa thường
+# không trả kết quả custom (lịch sử custom cần người chơi đồng ý qua
+# RSO/tournament code) nên bot không tự bịa kết quả: trận xong, người
+# đã link có mặt trong trận custom đó hoặc quản trị chốt đội thắng +
+# MVP bằng nút xác nhận trong /du-doan-mo, chống chốt trùng qua
+# restart. Đúng đội +10 điểm vui, đúng MVP +20, đúng cả hai cộng thêm
+# chuỗi dự đoán. Custom không tính vào mốc 5/25, không vào stats và
+# không xuất ra trang công khai. /du-doan xem bảng điểm tuần/toàn thời
+# gian, /du-doan-mo xem trận custom đang mở dự đoán.
 # Chạy: pip install -r requirements.txt rồi set DISCORD_TOKEN,
 # python bot/discord_bot.py
 # Không set biến môi trường thì bot tự đọc file .env ở thư mục gốc hoặc thư mục bot/
@@ -277,6 +290,12 @@ def _profile_from_dict(data):
 # bình thường (mặc định rỗng).
 announced_live_games = []
 
+# Dự đoán vui của trận custom, key là mã trận kiểu VN2_123456789, lưu
+# cùng profiles.json: snapshot 10 người (Riot ID/tướng/đội, không
+# puuid), phiếu của từng người Discord, kết quả chốt tay + điểm đã
+# trả. File cũ chưa có trường này vẫn đọc bình thường (mặc định rỗng).
+predictions = {}
+
 
 def save_profiles(path=None):
     path = Path(path) if path else DATA_FILE
@@ -286,6 +305,7 @@ def save_profiles(path=None):
         tam.write_text(json.dumps(
             {"version": 1,
              "announced_live_games": announced_live_games[-200:],
+             "predictions": predictions,
              "profiles": [_profile_to_dict(p) for p in sorted_profiles()]},
             ensure_ascii=False), encoding="utf-8")
         tam.replace(path)  # ghi file tạm rồi đổi tên, tắt ngang không hỏng file
@@ -301,6 +321,12 @@ def load_profiles(path=None):
         data = json.loads(path.read_text(encoding="utf-8"))
         announced_live_games[:] = [
             str(x) for x in data.get("announced_live_games") or []][-200:]
+        predictions.clear()
+        du_doan_cu = data.get("predictions")
+        if isinstance(du_doan_cu, dict):
+            for ma, muc in du_doan_cu.items():
+                if isinstance(muc, dict):
+                    predictions[str(ma)] = muc
         for muc in data.get("profiles", []):
             p = _profile_from_dict(muc)
             profiles[_key(p.name, p.discord_id)] = p
@@ -712,6 +738,11 @@ def parse_match(match, puuid):
     info = (match or {}).get("info") or {}
     queue_id = info.get("queueId") or 0
     mode = info.get("gameMode") or ""
+    # trận custom (gameType=CUSTOM_GAME, queueId 0) không tính vào mốc
+    # 5/25 hay stats, kể cả khi match-v5 có trả về qua đường nào khác
+    if str(info.get("gameType") or "").upper() == "CUSTOM_GAME" \
+            or info.get("queueId") == 0:
+        return None
     if queue_id not in QUEUES_TRACK and mode not in ("ARAM", "KIWI"):
         return None
     nguoi = info.get("participants") or []
@@ -951,6 +982,21 @@ def _is_aram_live(payload):
     return queue_id in QUEUES_TRACK or mode in ("ARAM", "KIWI")
 
 
+def _is_custom_aram_live(payload):
+    """Trận custom ARAM theo spectator-v5: gameType=CUSTOM_GAME.
+
+    Spectator trả gameType là CUSTOM_GAME / MATCHED_GAME /
+    TUTORIAL_GAME, custom có gameQueueConfigId 0. Chỉ nhận custom khi
+    gameType nói rõ là custom và gameMode là ARAM/KIWI (cầu băng);
+    thiếu gameType thì coi như không phải custom — Dự đoán vui thà
+    không mở còn hơn mở nhầm trận matchmaking.
+    """
+    if str((payload or {}).get("gameType") or "").upper() != "CUSTOM_GAME":
+        return False
+    mode = (payload or {}).get("gameMode") or ""
+    return mode in ("ARAM", "KIWI")
+
+
 def parse_live_game(payload, p, now=None):
     """Bóc một trận spectator-v5 thành snapshot live của hồ sơ p.
 
@@ -995,13 +1041,20 @@ def parse_live_game(payload, p, now=None):
             "linked_name": "",
         })
     game_id = str(payload.get("gameId") or "")
+    la_custom = _is_custom_aram_live(payload)
+    nhan_mode = _mode_label(queue_id, payload.get("gameMode") or "")
+    if la_custom:
+        nhan_mode = f"Custom {nhan_mode or 'ARAM'}"
     return {
         "name": p.name,
+        "discord_id": p.discord_id,
         "riot_id": p.riot_id,
         "champ": _champion_label(champion_id) if champion_id else "",
         "champion_id": champion_id,
-        "mode": _mode_label(queue_id, payload.get("gameMode") or ""),
+        "mode": nhan_mode,
         "queue_id": queue_id,
+        "game_type": str(payload.get("gameType") or ""),
+        "is_custom": la_custom,
         "map": _map_name(map_id),
         "map_id": map_id,
         "game_id": game_id,
@@ -1189,16 +1242,20 @@ def _live_rooms(now=None):
                          or snap.get("game_id") or "",
             "mode": snap.get("mode") or "ARAM",
             "queue_id": snap.get("queue_id") or 0,
+            "game_type": snap.get("game_type") or "",
+            "is_custom": bool(snap.get("is_custom")),
             "map": snap.get("map") or "",
             "clock": _live_clock_text(snap, now),
             "started_at": snap.get("started_at") or "",
+            "started_verified": snap.get("started_verified", True),
             "linked": [], "participants": [],
         })
         if snap.get("name") and not any(
                 x["name"] == snap["name"] for x in room["linked"]):
             room["linked"].append({"name": snap["name"],
                                    "champ": snap.get("champ") or "",
-                                   "riot_id": snap.get("riot_id") or ""})
+                                   "riot_id": snap.get("riot_id") or "",
+                                   "discord_id": snap.get("discord_id")})
         if len(snap.get("participants") or []) > len(room["participants"]):
             room["participants"] = snap["participants"]
     return sorted(phong.values(),
@@ -1248,14 +1305,556 @@ async def _send_live_announcement(room, now=None):
     text = (f"Đã track game đấu **{room['game_code']}** lúc "
             f"{now.astimezone(TZ_VN).strftime('%H:%M')} (GMT+7)"
             + (f" · {nguoi}" if nguoi else ""))
+    # Dự đoán vui chỉ mở ở trận custom, trận matchmaking chỉ snapshot
+    pred = ensure_prediction(room, now) if room.get("is_custom") else None
+    if pred is not None:
+        text += ("\n🔮 **Dự đoán vui trận custom** đã mở: chọn đội thắng "
+                 "và MVP bằng nút/menu bên dưới, đổi phiếu được tới "
+                 f"{_prediction_lock_text(pred)} (GMT+7).")
+    view = LiveSnapshotView(room["game_id"],
+                            is_custom=bool(room.get("is_custom")))
     png = await _live_snapshot_png(room)
     if png:
         await channel.send(text, file=_card_file(png, "snapshot-live.png"),
-                           view=LiveSnapshotView(room["game_id"]))
+                           view=view)
     else:
         await channel.send(text, embed=_live_snapshot_embed(room),
-                           view=LiveSnapshotView(room["game_id"]))
+                           view=view)
     return True
+
+
+# ------------------------------------------------------- Dự đoán vui
+# Chỉ trận custom ARAM mới mở dự đoán. Match-v5 với khóa thường không
+# trả kết quả custom nên kết quả do người đã link trong trận hoặc quản
+# trị chốt tay sau khi trận kết thúc; bot ghi rõ người chốt và chỉ
+# chốt một lần cho mỗi mã trận.
+
+DU_DOAN_DIEM_DOI = 10
+DU_DOAN_DIEM_MVP = 20
+DU_DOAN_KHOA_SAU_GIAY = 120       # khóa 2 phút sau khi mở dự đoán
+DU_DOAN_KHOA_DONG_HO_GIAY = 300   # hoặc khi đồng hồ trận qua 5 phút
+
+
+def _parse_iso(text):
+    try:
+        luc = datetime.fromisoformat(str(text or ""))
+    except ValueError:
+        return None
+    if luc.tzinfo is None:
+        luc = luc.replace(tzinfo=TZ_VN)
+    return luc
+
+
+def _now_vn(now=None):
+    now = now or datetime.now(TZ_VN)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=TZ_VN)
+    return now.astimezone(TZ_VN)
+
+
+def prediction_lock_at(opened_at, started_at=None, started_verified=True):
+    """Mốc khóa phiếu: 2 phút từ lúc mở hoặc đồng hồ trận 5 phút."""
+    khoa = opened_at + timedelta(seconds=DU_DOAN_KHOA_SAU_GIAY)
+    bat_dau = _parse_iso(started_at) if started_verified else None
+    if bat_dau is not None:
+        khoa = min(khoa, bat_dau + timedelta(
+            seconds=DU_DOAN_KHOA_DONG_HO_GIAY))
+    return khoa
+
+
+def _prediction_team_ids(participants):
+    """(đội Xanh, đội Đỏ) theo teamId của Riot: 100 xanh, 200 đỏ."""
+    ds = sorted({x.get("team_id") or 0 for x in participants
+                 if x.get("team_id")})
+    if 100 in ds and 200 in ds:
+        return 100, 200
+    if len(ds) >= 2:
+        return ds[0], ds[1]
+    return (ds[0], None) if ds else (None, None)
+
+
+def _team_label(pred, team_id):
+    if team_id is not None and team_id == pred.get("blue_team_id"):
+        return "Đội Xanh"
+    if team_id is not None and team_id == pred.get("red_team_id"):
+        return "Đội Đỏ"
+    return "Đội chưa rõ"
+
+
+def ensure_prediction(room, now=None):
+    """Mở Dự đoán vui cho một phòng custom, đã mở rồi thì trả bản cũ.
+
+    Phòng không phải custom ARAM thì trả None — trận matchmaking
+    tuyệt đối không mở dự đoán.
+    """
+    if not room or not room.get("is_custom"):
+        return None
+    game_code = str(room.get("game_code") or "")
+    game_id = str(room.get("game_id") or "")
+    if not game_code or not game_id:
+        return None
+    cu = predictions.get(game_code)
+    if cu is not None:
+        # người của đội vào trận sau vẫn được ghi nhận để chốt kết quả,
+        # mốc khóa và phiếu đã bỏ giữ nguyên
+        doi = False
+        for x in room.get("linked") or []:
+            if x.get("discord_id") and x["discord_id"] not in (
+                    cu.get("linked_discord_ids") or []):
+                cu.setdefault("linked_discord_ids", []).append(
+                    x["discord_id"])
+                doi = True
+            if x.get("name") and x["name"] not in (
+                    cu.get("linked_names") or []):
+                cu.setdefault("linked_names", []).append(x["name"])
+                doi = True
+        if doi:
+            save_profiles()
+        return cu
+    participants = []
+    for x in room.get("participants") or []:
+        participants.append({
+            "riot_id": str(x.get("riot_id") or ""),
+            "champ": str(x.get("champ") or ""),
+            "team_id": x.get("team_id") or 0,
+            "linked_name": str(x.get("linked_name") or ""),
+        })
+    xanh, do = _prediction_team_ids(participants)
+    if xanh is None or do is None:
+        return None  # snapshot thiếu một đội thì chưa mở được
+    now = _now_vn(now)
+    khoa = prediction_lock_at(now, room.get("started_at"),
+                              room.get("started_verified", True))
+    pred = {
+        "game_id": game_id,
+        "game_code": game_code,
+        "mode": room.get("mode") or "Custom ARAM",
+        "map": room.get("map") or "",
+        "started_at": room.get("started_at") or "",
+        "opened_at": now.isoformat(),
+        "lock_at": khoa.isoformat(),
+        "blue_team_id": xanh,
+        "red_team_id": do,
+        "participants": participants,
+        "linked_names": [x.get("name") or ""
+                         for x in room.get("linked") or []],
+        "linked_discord_ids": [x.get("discord_id")
+                               for x in room.get("linked") or []
+                               if x.get("discord_id")],
+        "votes": {},
+        "settled_at": "",
+        "voided_at": "",
+        "winning_team_id": None,
+        "mvp": None,
+        "awards": {},
+        "confirmed_by_id": None,
+        "confirmed_by_name": "",
+        "result_announced": False,
+    }
+    predictions[game_code] = pred
+    save_profiles()
+    return pred
+
+
+def prediction_by_game_id(game_id):
+    game_id = str(game_id or "")
+    for pred in predictions.values():
+        if str(pred.get("game_id") or "") == game_id:
+            return pred
+    return predictions.get(game_id)
+
+
+def _live_game_ids():
+    return {str(s.get("game_id") or "") for s in live_games.values()
+            if s.get("game_id")}
+
+
+def prediction_status(pred, now=None, live_ids=None):
+    """voided / settled / voting / locked_live / awaiting_confirm."""
+    if pred.get("voided_at"):
+        return "voided"
+    if pred.get("settled_at"):
+        return "settled"
+    now = _now_vn(now)
+    khoa = _parse_iso(pred.get("lock_at"))
+    if khoa is not None and now < khoa:
+        return "voting"
+    if live_ids is None:
+        live_ids = _live_game_ids() if live_state["last_poll"] else None
+    if live_ids is not None and str(pred.get("game_id")) not in live_ids:
+        return "awaiting_confirm"
+    return "locked_live"
+
+
+def prediction_vote_counts(pred):
+    xanh = do = mvp = 0
+    for phieu in (pred.get("votes") or {}).values():
+        if phieu.get("team_id") == pred.get("blue_team_id"):
+            xanh += 1
+        elif phieu.get("team_id") == pred.get("red_team_id"):
+            do += 1
+        if phieu.get("mvp_riot_id") or phieu.get("mvp_champ"):
+            mvp += 1
+    return xanh, do, mvp
+
+
+def _prediction_lock_text(pred):
+    khoa = _parse_iso(pred.get("lock_at"))
+    return khoa.strftime("%H:%M:%S") if khoa else "—"
+
+
+def cast_prediction_vote(game_id, discord_id, display_name, team_id=None,
+                         mvp_index=None, now=None, live_ids=None):
+    """Ghi/đổi một phiếu. Trả (được_chưa, câu_trả_lời)."""
+    pred = prediction_by_game_id(game_id)
+    if pred is None:
+        return False, ("Trận custom này chưa mở Dự đoán vui. "
+                       "Chọn snapshot trong /radar để mở nhé.")
+    now = _now_vn(now)
+    trang_thai = prediction_status(pred, now, live_ids)
+    if trang_thai == "settled":
+        return False, "Dự đoán vui của trận này đã chốt kết quả rồi."
+    if trang_thai == "voided":
+        return False, "Dự đoán vui của trận này đã hủy (trận remake)."
+    if trang_thai == "awaiting_confirm":
+        return False, ("Trận custom đã kết thúc, dự đoán đã khóa và "
+                       "đang chờ chốt kết quả.")
+    if trang_thai != "voting":
+        return False, (f"Dự đoán vui đã khóa lúc "
+                       f"{_prediction_lock_text(pred)} (GMT+7), "
+                       "không đổi phiếu được nữa.")
+    votes = pred.setdefault("votes", {})
+    phieu = dict(votes.get(str(discord_id)) or {})
+    phieu["name"] = display_name
+    if team_id is not None:
+        if team_id not in (pred.get("blue_team_id"),
+                           pred.get("red_team_id")):
+            return False, "Đội chọn không nằm trong trận custom này."
+        phieu["team_id"] = team_id
+    if mvp_index is not None:
+        ds = pred.get("participants") or []
+        if not (0 <= mvp_index < len(ds)):
+            return False, "Người chọn làm MVP không nằm trong snapshot."
+        nguoi = ds[mvp_index]
+        phieu["mvp_riot_id"] = nguoi.get("riot_id") or ""
+        phieu["mvp_champ"] = nguoi.get("champ") or ""
+        phieu["mvp_team_id"] = nguoi.get("team_id") or 0
+    phieu["updated_at"] = now.isoformat()
+    votes[str(discord_id)] = phieu
+    save_profiles()
+    phan = []
+    if phieu.get("team_id") is not None:
+        phan.append(f"đội thắng: **{_team_label(pred, phieu['team_id'])}**")
+    if phieu.get("mvp_riot_id") or phieu.get("mvp_champ"):
+        ten = phieu.get("mvp_riot_id") or "Chưa rõ Riot ID"
+        phan.append(f"MVP: **{ten}** ({phieu.get('mvp_champ') or '?'})")
+    return True, ("Đã ghi phiếu Dự đoán vui của bạn — "
+                  + (" · ".join(phan) if phan else "chưa chọn gì")
+                  + f". Đổi phiếu được tới {_prediction_lock_text(pred)} "
+                    "(GMT+7).")
+
+
+def open_predictions(now=None):
+    """Dự đoán chưa chốt/hủy, mới mở trước."""
+    ds = [p for p in predictions.values()
+          if not p.get("settled_at") and not p.get("voided_at")]
+    return sorted(ds, key=lambda p: p.get("opened_at") or "",
+                  reverse=True)
+
+
+def can_confirm_prediction(pred, discord_id, manage=False):
+    """Quản trị, hoặc người đã link có mặt trong trận custom đó.
+
+    Spectator không cho biết ai tạo phòng custom nên bot lấy người đã
+    link trong trận làm người chốt được, ngoài quản trị server.
+    """
+    if manage:
+        return True
+    return discord_id in (pred.get("linked_discord_ids") or [])
+
+
+def _prediction_streak_before(discord_id, truoc_iso):
+    chuoi = 0
+    ds = [p for p in predictions.values() if p.get("settled_at")
+          and p["settled_at"] < truoc_iso]
+    for pred in sorted(ds, key=lambda p: p["settled_at"]):
+        thuong = (pred.get("awards") or {}).get(str(discord_id))
+        if thuong is None:
+            continue  # không tham gia trận này thì chuỗi giữ nguyên
+        chuoi = chuoi + 1 if thuong.get("both") else 0
+    return chuoi
+
+
+def settle_prediction(game_id, winning_team_id, mvp_index,
+                      confirmed_by_id, confirmed_by_name, now=None,
+                      live_ids=None, manage=False):
+    """Chốt kết quả custom một lần duy nhất. Trả (pred|None, câu)."""
+    pred = prediction_by_game_id(game_id)
+    if pred is None:
+        return None, "Không thấy Dự đoán vui của trận custom này."
+    if pred.get("settled_at"):
+        return None, ("Dự đoán vui này đã chốt rồi, không chốt lại "
+                      "để tránh trả điểm trùng.")
+    if pred.get("voided_at"):
+        return None, "Dự đoán vui này đã hủy (trận remake)."
+    if not can_confirm_prediction(pred, confirmed_by_id, manage):
+        return None, ("Chỉ người đã link có mặt trong trận custom này "
+                      "hoặc quản trị mới chốt kết quả được.")
+    now = _now_vn(now)
+    trang_thai = prediction_status(pred, now, live_ids)
+    if trang_thai == "voting":
+        return None, (f"Dự đoán còn đang mở tới "
+                      f"{_prediction_lock_text(pred)} (GMT+7), "
+                      "chưa chốt kết quả được.")
+    if trang_thai == "locked_live":
+        return None, ("Radar vẫn thấy trận custom đang chạy, chờ trận "
+                      "kết thúc rồi chốt kết quả nhé.")
+    if winning_team_id not in (pred.get("blue_team_id"),
+                               pred.get("red_team_id")):
+        return None, "Đội thắng chọn không nằm trong trận custom này."
+    ds = pred.get("participants") or []
+    if not (0 <= mvp_index < len(ds)):
+        return None, "MVP chọn không nằm trong snapshot trận custom."
+    mvp = ds[mvp_index]
+    settled_at = now.isoformat()
+    awards = {}
+    for discord_id, phieu in (pred.get("votes") or {}).items():
+        dung_doi = phieu.get("team_id") == winning_team_id
+        dung_mvp = bool(
+            (phieu.get("mvp_riot_id")
+             and phieu["mvp_riot_id"].lower()
+             == str(mvp.get("riot_id") or "").lower())
+            or (not phieu.get("mvp_riot_id") and phieu.get("mvp_champ")
+                and phieu["mvp_champ"] == mvp.get("champ")
+                and phieu.get("mvp_team_id") == mvp.get("team_id")))
+        ca_hai = bool(dung_doi and dung_mvp)
+        chuoi_truoc = _prediction_streak_before(discord_id, settled_at)
+        awards[str(discord_id)] = {
+            "name": phieu.get("name") or "",
+            "team_points": DU_DOAN_DIEM_DOI if dung_doi else 0,
+            "mvp_points": DU_DOAN_DIEM_MVP if dung_mvp else 0,
+            "total": (DU_DOAN_DIEM_DOI if dung_doi else 0)
+                     + (DU_DOAN_DIEM_MVP if dung_mvp else 0),
+            "both": ca_hai,
+            "streak_after": chuoi_truoc + 1 if ca_hai else 0,
+        }
+    pred["winning_team_id"] = winning_team_id
+    pred["mvp"] = {"riot_id": mvp.get("riot_id") or "",
+                   "champ": mvp.get("champ") or "",
+                   "team_id": mvp.get("team_id") or 0}
+    pred["awards"] = awards
+    pred["settled_at"] = settled_at
+    pred["confirmed_by_id"] = confirmed_by_id
+    pred["confirmed_by_name"] = confirmed_by_name
+    save_profiles()
+    return pred, "Đã chốt kết quả Dự đoán vui."
+
+
+def void_prediction(game_id, confirmed_by_id, confirmed_by_name,
+                    now=None, manage=False):
+    """Hủy dự đoán khi trận custom remake, không trả điểm."""
+    pred = prediction_by_game_id(game_id)
+    if pred is None:
+        return None, "Không thấy Dự đoán vui của trận custom này."
+    if pred.get("settled_at"):
+        return None, "Dự đoán vui này đã chốt kết quả rồi, không hủy được."
+    if pred.get("voided_at"):
+        return None, "Dự đoán vui này đã hủy rồi."
+    if not can_confirm_prediction(pred, confirmed_by_id, manage):
+        return None, ("Chỉ người đã link có mặt trong trận custom này "
+                      "hoặc quản trị mới hủy dự đoán được.")
+    pred["voided_at"] = _now_vn(now).isoformat()
+    pred["confirmed_by_id"] = confirmed_by_id
+    pred["confirmed_by_name"] = confirmed_by_name
+    save_profiles()
+    return pred, "Đã hủy Dự đoán vui của trận custom này (remake)."
+
+
+def prediction_leaderboard(now=None, weekly=False):
+    """Bảng điểm vui: tuần này (thứ Hai–Chủ nhật GMT+7) hoặc toàn thời gian."""
+    now = _now_vn(now)
+    dau_tuan = (now - timedelta(days=now.weekday())).replace(
+        hour=0, minute=0, second=0, microsecond=0)
+    bang = {}
+    ds = [p for p in predictions.values() if p.get("settled_at")]
+    for pred in sorted(ds, key=lambda p: p["settled_at"]):
+        luc = _parse_iso(pred["settled_at"])
+        trong_tuan = luc is not None and dau_tuan <= luc < dau_tuan + timedelta(days=7)
+        for discord_id, thuong in (pred.get("awards") or {}).items():
+            muc = bang.setdefault(str(discord_id), {
+                "discord_id": str(discord_id), "name": "",
+                "points": 0, "team_correct": 0, "mvp_correct": 0,
+                "both": 0, "played": 0, "streak": 0})
+            muc["name"] = thuong.get("name") or muc["name"]
+            muc["streak"] = thuong.get("streak_after") or 0
+            if weekly and not trong_tuan:
+                continue
+            muc["points"] += thuong.get("total") or 0
+            muc["team_correct"] += bool(thuong.get("team_points"))
+            muc["mvp_correct"] += bool(thuong.get("mvp_points"))
+            muc["both"] += bool(thuong.get("both"))
+            muc["played"] += 1
+    rows = [m for m in bang.values() if m["played"]]
+    return sorted(rows, key=lambda m: (-m["points"], -m["both"],
+                                       m["name"].lower()))
+
+
+def prediction_summary(discord_id, now=None):
+    """Điểm/chuỗi/danh hiệu Dự đoán vui của một người, None nếu chưa chơi."""
+    if not discord_id:
+        return None
+    rows = prediction_leaderboard(now)
+    for hang, muc in enumerate(rows, 1):
+        if muc["discord_id"] == str(discord_id):
+            danh_hieu = ""
+            if hang == 1 and muc["points"] >= DU_DOAN_DIEM_DOI + DU_DOAN_DIEM_MVP:
+                danh_hieu = "Nhà tiên tri cầu băng"
+            return dict(muc, rank=hang, title=danh_hieu)
+    return None
+
+
+def prediction_result_embed(pred):
+    e = discord.Embed(
+        title=f"🔮 Dự đoán vui đã chốt · {pred.get('game_code') or ''}",
+        description=(f"{pred.get('mode') or 'Custom ARAM'} · "
+                     f"**{_team_label(pred, pred.get('winning_team_id'))} thắng**"),
+        colour=discord.Colour.teal())
+    mvp = pred.get("mvp") or {}
+    e.add_field(name="MVP của trận custom", inline=False, value=(
+        f"**{mvp.get('riot_id') or 'Chưa rõ Riot ID'}**"
+        f" ({mvp.get('champ') or '?'}) · {_team_label(pred, mvp.get('team_id'))}"))
+    awards = pred.get("awards") or {}
+    dung_doi = [f"<@{i}> +{a['team_points']}" for i, a in awards.items()
+                if a.get("team_points")]
+    dung_mvp = [f"<@{i}> +{a['mvp_points']}" for i, a in awards.items()
+                if a.get("mvp_points")]
+    ca_hai = [f"<@{i}> đúng cả hai · chuỗi {a.get('streak_after') or 0}"
+              for i, a in awards.items() if a.get("both")]
+    e.add_field(name=f"Đoán đúng đội thắng (+{DU_DOAN_DIEM_DOI} điểm vui)",
+                inline=False,
+                value=", ".join(dung_doi) or "Không ai đoán đúng đội thắng.")
+    e.add_field(name=f"Đoán đúng MVP (+{DU_DOAN_DIEM_MVP} điểm vui)",
+                inline=False,
+                value=", ".join(dung_mvp) or "Không ai đoán đúng MVP.")
+    if ca_hai:
+        e.add_field(name="Đúng cả hai, cộng thêm chuỗi dự đoán",
+                    inline=False, value=", ".join(ca_hai))
+    nguoi_chot = pred.get("confirmed_by_name") or "quản trị"
+    e.set_footer(text=(f"Kết quả do {nguoi_chot} chốt tay sau trận custom "
+                       "(Riot API không trả kết quả custom) · "
+                       "The P-ARAM Mayhem"))
+    return e
+
+
+async def announce_prediction_result(pred, notify_fn=None):
+    """Đăng kết quả vào kênh đã cấu hình một lần, lỗi thì để vòng sau."""
+    if pred.get("result_announced") or not pred.get("settled_at"):
+        return False
+    if notify_fn is not None:
+        xong = await notify_fn(pred)
+    elif CHANNEL_ID:
+        channel = bot.get_channel(CHANNEL_ID)
+        if not isinstance(channel, discord.abc.Messageable):
+            return False
+        await channel.send(embed=prediction_result_embed(pred))
+        xong = True
+    else:
+        return False  # chưa cấu hình kênh, kết quả xem ở /du-doan
+    if xong:
+        pred["result_announced"] = True
+        save_profiles()
+    return bool(xong)
+
+
+async def retry_pending_prediction_results(notify_fn=None):
+    da_dang = 0
+    for pred in list(predictions.values()):
+        if pred.get("settled_at") and not pred.get("result_announced"):
+            try:
+                if await announce_prediction_result(pred, notify_fn):
+                    da_dang += 1
+            except Exception as loi:
+                print(f"Đăng kết quả Dự đoán vui "
+                      f"{pred.get('game_code')} không được: {loi}")
+    return da_dang
+
+
+def du_doan_embed(now=None, viewer_id=None):
+    """Bảng điểm Dự đoán vui tuần này + toàn thời gian, hiện công khai."""
+    e = discord.Embed(
+        title="🔮 Bảng điểm Dự đoán vui · The P-ARAM Mayhem",
+        description=("Chỉ tính trận custom ARAM. Đúng đội thắng "
+                     f"+{DU_DOAN_DIEM_DOI} điểm vui, đúng MVP "
+                     f"+{DU_DOAN_DIEM_MVP}, đúng cả hai cộng thêm "
+                     "chuỗi dự đoán."),
+        colour=discord.Colour.teal())
+
+    def dong_bang(rows):
+        if not rows:
+            return "Chưa có trận custom nào chốt kết quả."
+        lines = []
+        for hang, muc in enumerate(rows[:10], 1):
+            dong = (f"{hang}. <@{muc['discord_id']}> · "
+                    f"**{muc['points']} điểm** · đúng đội "
+                    f"{muc['team_correct']}, đúng MVP {muc['mvp_correct']}"
+                    f" · chuỗi {muc['streak']}")
+            if hang == 1 and muc["points"] >= DU_DOAN_DIEM_DOI + DU_DOAN_DIEM_MVP:
+                dong += " · 🏆 Nhà tiên tri cầu băng"
+            lines.append(dong)
+        return "\n".join(lines)
+
+    e.add_field(name="Tuần này (thứ Hai–Chủ nhật, GMT+7)", inline=False,
+                value=dong_bang(prediction_leaderboard(now, weekly=True)))
+    toan_thoi_gian = prediction_leaderboard(now)
+    e.add_field(name="Toàn thời gian", inline=False,
+                value=dong_bang(toan_thoi_gian))
+    if viewer_id:
+        cua_minh = prediction_summary(viewer_id, now)
+        if cua_minh:
+            e.set_footer(text=(
+                f"Bạn đang hạng {cua_minh['rank']} toàn thời gian · "
+                f"{cua_minh['points']} điểm vui · "
+                f"chuỗi {cua_minh['streak']}"
+                + (f" · {cua_minh['title']}" if cua_minh["title"] else "")))
+    return e
+
+
+def du_doan_mo_embed(now=None):
+    """Trận custom đang mở/chờ chốt Dự đoán vui kèm số phiếu hai đội."""
+    now = _now_vn(now)
+    ds = open_predictions(now)
+    if not ds:
+        return _chua_co(
+            "🔮 Dự đoán vui trận custom",
+            "Hiện chưa có trận custom ARAM nào đang mở dự đoán. "
+            "Khi đội tạo custom, bot báo trận kèm nút dự đoán trong kênh "
+            "thông báo, hoặc chọn snapshot trận custom trong /radar.")
+    e = discord.Embed(title="🔮 Dự đoán vui trận custom đang mở",
+                      colour=discord.Colour.teal())
+    nhan_trang_thai = {
+        "voting": "đang nhận phiếu",
+        "locked_live": "đã khóa phiếu, trận đang chạy",
+        "awaiting_confirm": "đã khóa, chờ chốt kết quả",
+    }
+    for pred in ds[:10]:
+        xanh, do, mvp = prediction_vote_counts(pred)
+        trang_thai = prediction_status(pred, now)
+        nguoi = ", ".join(n for n in pred.get("linked_names") or [] if n)
+        gia_tri = (f"{nhan_trang_thai.get(trang_thai, trang_thai)} · "
+                   f"khóa lúc {_prediction_lock_text(pred)} (GMT+7)\n"
+                   f"Đội Xanh: **{xanh} phiếu** · Đội Đỏ: **{do} phiếu**"
+                   f" · phiếu MVP: {mvp}")
+        if nguoi:
+            gia_tri += f"\nNgười của đội trong trận: {nguoi}"
+        if trang_thai == "awaiting_confirm":
+            gia_tri += ("\nNgười đã link trong trận hoặc quản trị "
+                        "chốt đội thắng + MVP bằng menu bên dưới.")
+        e.add_field(name=f"{pred.get('mode') or 'Custom ARAM'} · "
+                         f"{pred.get('game_code') or ''}",
+                    inline=False, value=gia_tri)
+    e.set_footer(text="Dự đoán vui chỉ mở ở trận custom, "
+                      "không mở cho ARAM thường/Mayhem matchmaking")
+    return e
 
 
 def _recent_lines(p):
@@ -1301,6 +1900,15 @@ def profile_embed(p, avatar_url=None):
     if p.joined_at:
         e.add_field(name="Ngày vào đội", value=p.joined_at)
     e.add_field(name="Huy hiệu", value=p.badge_text())
+    # Dự đoán vui là hoạt động cộng đồng của trận custom, hiện cả khi
+    # chưa đủ 25 game; chỉ điểm/chuỗi của chính người đó, không lộ stats
+    du_doan = prediction_summary(p.discord_id)
+    if du_doan:
+        gia_tri = (f"{du_doan['points']} điểm vui · hạng "
+                   f"{du_doan['rank']} · chuỗi {du_doan['streak']}")
+        if du_doan["title"]:
+            gia_tri += f" · 🏆 {du_doan['title']}"
+        e.add_field(name="Dự đoán vui trận custom", value=gia_tri)
 
     if p.stats_visible:
         e.add_field(name="Thắng – Thua", value=f"{p.wins} – {p.losses}")
@@ -1544,6 +2152,8 @@ def _public_live_games():
         by_key[p.name.strip().lower()] = p
     live, seen = [], set()
     for key, snap in live_games.items():
+        if snap.get("is_custom"):
+            continue  # custom chỉ hiện trong Discord, không ra trang công khai
         p = by_key.get(key)
         if p is None and snap.get("name"):
             p = by_key.get(str(snap["name"]).strip().lower())
@@ -2529,6 +3139,15 @@ def health_embed(latency_seconds):
         if CHANNEL_ID else
         "Chưa cấu hình DISCORD_CHANNEL_ID nên bot không báo trận mới vào "
         "kênh, chỉ hiện ở /radar; set biến này trong .env để bật"))
+    dang_mo = open_predictions()
+    cho_chot = sum(1 for p in dang_mo
+                   if prediction_status(p) == "awaiting_confirm")
+    e.add_field(name="Dự đoán vui trận custom", value=(
+        f"{len(dang_mo)} trận custom đang mở dự đoán/chờ chốt"
+        + (f", {cho_chot} trận chờ chốt kết quả trong /du-doan-mo"
+           if cho_chot else "")
+        + ". Chỉ mở ở trận custom ARAM, kết quả chốt tay sau trận "
+          "vì Riot API không trả kết quả custom"))
     e.set_footer(text="Hồ sơ lưu ở bot/data/profiles.json trên máy chạy bot")
     return e
 
@@ -2559,6 +3178,13 @@ def help_embed():
         "(MVP & ACE, sát thương, vàng, hai đội, lõi, thẻ từng người)\n"
         "`/ingame` trận đang chơi · `/radar` thẻ phòng live, chọn trận "
         "chụp snapshot hai đội"))
+    e.add_field(name="Dự đoán vui trận custom", inline=False, value=(
+        "Chỉ mở ở trận custom ARAM, không mở cho ARAM thường/Mayhem "
+        "matchmaking: chọn đội thắng + MVP ở thông báo trận custom "
+        "hoặc snapshot trong `/radar`, đổi phiếu được trước khi khóa\n"
+        "`/du-doan-mo` trận custom đang mở dự đoán + số phiếu hai đội, "
+        "người trong trận/quản trị chốt kết quả tại đây sau trận\n"
+        "`/du-doan` bảng điểm vui tuần này và toàn thời gian"))
     e.add_field(name="Cả đội & hệ thống", inline=False, value=(
         "`/leaderboard` thẻ xếp hạng top 5, chọn bảng phong độ/chỉ số/"
         "sát thương và cửa sổ 20/50/100 trận · `/top` xếp theo số game\n"
@@ -3191,14 +3817,23 @@ class RadarView(discord.ui.View):
                 "bấm Làm mới để xem danh sách phòng mới nhất nhé.")
             return
         await interaction.response.defer()
+        # chưa cấu hình kênh thông báo thì chọn snapshot trận custom
+        # trong /radar cũng mở Dự đoán vui tương ứng
+        pred = ensure_prediction(room) if room.get("is_custom") else None
+        text = None
+        if pred is not None:
+            text = ("🔮 **Dự đoán vui trận custom** đã mở: chọn đội thắng "
+                    "và MVP bằng nút/menu bên dưới, đổi phiếu được tới "
+                    f"{_prediction_lock_text(pred)} (GMT+7).")
         png = await _live_snapshot_png(room)
-        view = LiveSnapshotView(room["game_id"])
+        view = LiveSnapshotView(room["game_id"],
+                                is_custom=bool(room.get("is_custom")))
         if png:
             await interaction.followup.send(
-                file=_card_file(png, "snapshot-live.png"), view=view)
+                text, file=_card_file(png, "snapshot-live.png"), view=view)
         else:
             await interaction.followup.send(
-                embed=_live_snapshot_embed(room), view=view)
+                text, embed=_live_snapshot_embed(room), view=view)
 
     async def _truoc(self, interaction):
         self.page = max(0, self.page - 1)
@@ -3212,22 +3847,91 @@ class RadarView(discord.ui.View):
         await self._ve_lai(interaction)
 
 
-class LiveSnapshotView(discord.ui.View):
-    """Làm mới snapshot của một trận live theo mã trận."""
+class _PredictionVoteMixin:
+    """Nút chọn đội thắng + menu chọn MVP của Dự đoán vui trận custom."""
 
-    def __init__(self, game_id):
-        super().__init__(timeout=600)
+    def _add_vote_controls(self, game_id):
+        pred = prediction_by_game_id(game_id)
+        if pred is None:
+            return
+        for nhan, team_id, style, ma in (
+                ("Đội Xanh thắng", pred.get("blue_team_id"),
+                 discord.ButtonStyle.primary, "xanh"),
+                ("Đội Đỏ thắng", pred.get("red_team_id"),
+                 discord.ButtonStyle.danger, "do")):
+            nut = discord.ui.Button(
+                label=nhan, style=style, row=0,
+                custom_id=f"du-doan:{ma}:{game_id}")
+
+            async def _chon_doi(interaction, team_id=team_id):
+                await self._vote(interaction, team_id=team_id)
+
+            nut.callback = _chon_doi
+            self.add_item(nut)
+        ds = pred.get("participants") or []
+        if ds:
+            options = []
+            for i, x in enumerate(ds[:10]):
+                nhan = f"{x.get('riot_id') or 'Chưa rõ Riot ID'}"
+                if x.get("champ"):
+                    nhan += f" · {x['champ']}"
+                nhan += f" ({_team_label(pred, x.get('team_id'))})"
+                options.append(discord.SelectOption(
+                    label=nhan[:100], value=str(i)))
+            chon_mvp = discord.ui.Select(
+                placeholder="Dự đoán MVP của trận custom…",
+                options=options, row=1,
+                custom_id=f"du-doan:mvp:{game_id}")
+
+            async def _chon_mvp(interaction):
+                await self._vote(
+                    interaction,
+                    mvp_index=int(interaction.data["values"][0]))
+
+            chon_mvp.callback = _chon_mvp
+            self.add_item(chon_mvp)
+
+    async def _vote(self, interaction, team_id=None, mvp_index=None):
+        _ok, cau = cast_prediction_vote(
+            self.game_id, interaction.user.id,
+            interaction.user.display_name,
+            team_id=team_id, mvp_index=mvp_index)
+        await interaction.response.send_message(cau, ephemeral=True)
+
+
+class LiveSnapshotView(_PredictionVoteMixin, discord.ui.View):
+    """Snapshot một trận live; trận custom kèm nút Dự đoán vui.
+
+    Trận matchmaking chỉ có nút làm mới, không có dự đoán. View không
+    hết hạn và có custom_id để nút còn bấm được sau khi bot restart
+    (on_ready đăng ký lại các dự đoán đang mở).
+    """
+
+    def __init__(self, game_id, is_custom=False):
+        super().__init__(timeout=None)
         self.game_id = str(game_id or "")
-        lam_moi = discord.ui.Button(label="Làm mới snapshot")
+        self.is_custom = bool(is_custom)
+        if self.is_custom:
+            self._add_vote_controls(self.game_id)
+        lam_moi = discord.ui.Button(
+            label="Làm mới snapshot", row=2 if self.is_custom else 0,
+            custom_id=f"snapshot:lam-moi:{self.game_id}")
         lam_moi.callback = self._lam_moi
         self.add_item(lam_moi)
 
     async def _lam_moi(self, interaction):
         room = _room_by_game_id(self.game_id)
         if room is None:
-            await interaction.response.send_message(
-                "Trận này đã kết thúc, radar không còn thấy nữa. "
-                "Gõ /history sau ít phút để xem báo cáo sau trận nhé.")
+            if self.is_custom:
+                await interaction.response.send_message(
+                    "Trận custom đã kết thúc, radar không còn thấy nữa. "
+                    "Gõ /du-doan-mo để xem/chốt kết quả Dự đoán vui nhé.",
+                    ephemeral=True)
+            else:
+                await interaction.response.send_message(
+                    "Trận này đã kết thúc, radar không còn thấy nữa. "
+                    "Gõ /history sau ít phút để xem báo cáo sau trận nhé.",
+                    ephemeral=True)
             return
         await interaction.response.defer()
         png = await _live_snapshot_png(room)
@@ -3238,6 +3942,141 @@ class LiveSnapshotView(discord.ui.View):
         else:
             await interaction.edit_original_response(
                 attachments=[], embed=_live_snapshot_embed(room), view=self)
+
+
+def _manage(interaction):
+    quyen = getattr(interaction.user, "guild_permissions", None)
+    return bool(quyen and (quyen.manage_messages or quyen.administrator))
+
+
+class ConfirmPredictionView(discord.ui.View):
+    """Chốt đội thắng + MVP cho trận custom đã kết thúc.
+
+    Chỉ người đã link trong trận hoặc quản trị bấm được; chốt một lần
+    duy nhất theo mã trận, kết quả đăng vào kênh đã cấu hình.
+    """
+
+    def __init__(self, game_id):
+        super().__init__(timeout=600)
+        self.game_id = str(game_id or "")
+        self.winning_team_id = None
+        self.mvp_index = None
+        pred = prediction_by_game_id(self.game_id)
+        if pred is None:
+            return
+        chon_doi = discord.ui.Select(
+            placeholder="Đội thắng trận custom…", row=0,
+            options=[
+                discord.SelectOption(
+                    label="Đội Xanh thắng",
+                    value=str(pred.get("blue_team_id"))),
+                discord.SelectOption(
+                    label="Đội Đỏ thắng",
+                    value=str(pred.get("red_team_id"))),
+            ])
+        chon_doi.callback = self._chon_doi
+        self.add_item(chon_doi)
+        options = []
+        for i, x in enumerate((pred.get("participants") or [])[:10]):
+            nhan = f"{x.get('riot_id') or 'Chưa rõ Riot ID'}"
+            if x.get("champ"):
+                nhan += f" · {x['champ']}"
+            nhan += f" ({_team_label(pred, x.get('team_id'))})"
+            options.append(discord.SelectOption(
+                label=nhan[:100], value=str(i)))
+        if options:
+            chon_mvp = discord.ui.Select(
+                placeholder="MVP của trận custom (theo bảng cuối trận)…",
+                options=options, row=1)
+            chon_mvp.callback = self._chon_mvp
+            self.add_item(chon_mvp)
+        chot = discord.ui.Button(label="Chốt kết quả Dự đoán vui",
+                                 style=discord.ButtonStyle.success, row=2)
+        chot.callback = self._chot
+        self.add_item(chot)
+        huy = discord.ui.Button(label="Hủy dự đoán (trận remake)", row=2)
+        huy.callback = self._huy
+        self.add_item(huy)
+
+    async def _ghi_nhan_chon(self, interaction):
+        await interaction.response.defer(ephemeral=True)
+        await interaction.delete_original_response()
+
+    async def _chon_doi(self, interaction):
+        self.winning_team_id = int(interaction.data["values"][0])
+        await self._ghi_nhan_chon(interaction)
+
+    async def _chon_mvp(self, interaction):
+        self.mvp_index = int(interaction.data["values"][0])
+        await self._ghi_nhan_chon(interaction)
+
+    async def _chot(self, interaction):
+        if self.winning_team_id is None or self.mvp_index is None:
+            await interaction.response.send_message(
+                "Chọn đủ đội thắng và MVP rồi bấm chốt nhé.",
+                ephemeral=True)
+            return
+        pred, cau = settle_prediction(
+            self.game_id, self.winning_team_id, self.mvp_index,
+            interaction.user.id, interaction.user.display_name,
+            manage=_manage(interaction))
+        if pred is None:
+            await interaction.response.send_message(cau, ephemeral=True)
+            return
+        await interaction.response.defer()
+        try:
+            if CHANNEL_ID and interaction.channel_id == CHANNEL_ID:
+                # đang chốt ngay trong kênh thông báo, bản sửa tin nhắn
+                # bên dưới đã là lần đăng kết quả duy nhất
+                pred["result_announced"] = True
+                save_profiles()
+            else:
+                await announce_prediction_result(pred)
+        except Exception as loi:
+            print(f"Đăng kết quả Dự đoán vui "
+                  f"{pred.get('game_code')} không được: {loi}")
+        await interaction.edit_original_response(
+            content=None, embed=prediction_result_embed(pred), view=None)
+
+    async def _huy(self, interaction):
+        pred, cau = void_prediction(
+            self.game_id, interaction.user.id,
+            interaction.user.display_name, manage=_manage(interaction))
+        if pred is None:
+            await interaction.response.send_message(cau, ephemeral=True)
+            return
+        await interaction.response.edit_message(
+            content=cau, embed=None, view=None)
+
+
+class DuDoanMoView(_PredictionVoteMixin, discord.ui.View):
+    """Chọn trận custom đang mở rồi bỏ/đổi phiếu ngay trong /du-doan-mo."""
+
+    def __init__(self, game_id=None):
+        super().__init__(timeout=600)
+        ds = open_predictions()
+        self.game_id = str(game_id or (ds[0]["game_id"] if ds else ""))
+        if len(ds) > 1:
+            options = []
+            for pred in ds[:25]:
+                xanh, do, _mvp = prediction_vote_counts(pred)
+                options.append(discord.SelectOption(
+                    label=(f"{pred.get('mode') or 'Custom ARAM'} · "
+                           f"{pred.get('game_code') or ''}")[:100],
+                    value=str(pred["game_id"]),
+                    description=f"Xanh {xanh} phiếu · Đỏ {do} phiếu"[:100],
+                    default=str(pred["game_id"]) == self.game_id))
+            chon_tran = discord.ui.Select(
+                placeholder="Chọn trận custom…", options=options, row=2)
+            chon_tran.callback = self._chon_tran
+            self.add_item(chon_tran)
+        if self.game_id:
+            self._add_vote_controls(self.game_id)
+
+    async def _chon_tran(self, interaction):
+        self.game_id = interaction.data["values"][0]
+        await interaction.response.edit_message(
+            embed=du_doan_mo_embed(), view=DuDoanMoView(self.game_id))
 
 
 intents = discord.Intents.default()
@@ -3252,6 +4091,12 @@ async def on_ready():
     global _synced, _public_export_enabled
     _public_export_enabled = True
     schedule_public_export("startup")
+    if not _synced:
+        # nút Dự đoán vui trên tin nhắn cũ còn bấm được sau restart,
+        # kết quả đã chốt mà chưa đăng được thì đăng bù một lần
+        for pred in open_predictions():
+            bot.add_view(LiveSnapshotView(pred["game_id"], is_custom=True))
+        await retry_pending_prediction_results()
     if not _synced:
         # sync theo từng server bot đang ở cho lệnh hiện ngay,
         # sync global chờ Discord cập nhật lâu lắm
@@ -3633,6 +4478,40 @@ async def radar_slash(interaction: discord.Interaction):
             file=_card_file(png, "radar.png"), view=view)
     else:
         await interaction.followup.send(embed=radar_embed(), view=view)
+
+
+@bot.tree.command(name="du-doan",
+                  description="Bảng điểm Dự đoán vui trận custom: "
+                              "tuần này và toàn thời gian")
+async def du_doan_slash(interaction: discord.Interaction):
+    await interaction.response.send_message(
+        embed=du_doan_embed(viewer_id=interaction.user.id))
+
+
+@bot.tree.command(name="du-doan-mo",
+                  description="Trận custom đang mở Dự đoán vui, "
+                              "số phiếu hai đội và chốt kết quả")
+async def du_doan_mo_slash(interaction: discord.Interaction):
+    await retry_pending_prediction_results()
+    ds = open_predictions()
+    if ds:
+        await interaction.response.send_message(
+            embed=du_doan_mo_embed(), view=DuDoanMoView())
+    else:
+        await interaction.response.send_message(embed=du_doan_mo_embed())
+        return
+    # trận đã kết thúc chờ chốt: người trong trận/quản trị nhận thêm
+    # menu chốt đội thắng + MVP ngay dưới, hiện công khai cho cả đội thấy
+    for pred in ds:
+        if prediction_status(pred) != "awaiting_confirm":
+            continue
+        if not can_confirm_prediction(pred, interaction.user.id,
+                                      manage=_manage(interaction)):
+            continue
+        await interaction.followup.send(
+            f"Chốt kết quả Dự đoán vui **{pred.get('game_code') or ''}**: "
+            "chọn đội thắng và MVP theo bảng cuối trận custom rồi bấm chốt.",
+            view=ConfirmPredictionView(pred["game_id"]))
 
 
 @bot.tree.command(name="leaderboard",

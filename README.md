@@ -188,6 +188,24 @@ kênh (chỉ hiện ở `/radar`, `/health` báo rõ), còn chào thành viên m
 thì nhắn ngay kênh đang gõ lệnh. Mốc 25 game không dùng kênh này, luôn
 DM riêng.
 
+Dự đoán vui chỉ mở ở trận custom ARAM (spectator-v5 trả
+`gameType=CUSTOM_GAME`), tuyệt đối không mở cho ARAM thường/Mayhem
+matchmaking: thông báo trận custom trong kênh trên kèm nút chọn đội
+thắng và menu chọn MVP trong 10 người của snapshot; chưa cấu hình kênh
+thì chọn snapshot trận custom trong `/radar` cũng mở được. Mỗi người một
+phiếu, đổi được trước khi khóa — khóa sau 2 phút từ lúc mở hoặc khi đồng
+hồ trận qua 5 phút, mốc nào tới trước. Đúng đội thắng +10 điểm vui, đúng
+MVP +20, đúng cả hai cộng thêm chuỗi dự đoán; người đứng đầu toàn thời
+gian từ 30 điểm mang danh hiệu Nhà tiên tri cầu băng trong `/profile`.
+Match-v5 với khóa thường không trả kết quả custom (lịch sử custom cần
+người chơi đồng ý qua RSO hoặc tournament code) nên bot không tự chốt:
+trận xong, người đã link có mặt trong trận custom đó hoặc quản trị vào
+`/du-doan-mo` chốt đội thắng + MVP theo bảng cuối trận, bot ghi rõ người
+chốt, trả điểm một lần theo mã trận kể cả khi restart, rồi đăng kết quả
+vào kênh thông báo một lần. Trận remake thì hủy dự đoán ở cùng menu.
+Custom không tính vào mốc 5/25, không vào stats và không xuất ra trang
+công khai.
+
 Chạy trên Wispbyte (gói free hiện tại): repo có sẵn `requirements.txt`
 ở gốc và trong `bot/` (discord.py + Pillow). Nếu panel Wispbyte có mục
 cài packages/requirements thì trỏ vào file đó; nếu startup command tự
@@ -237,6 +255,11 @@ mình. Chỉ `/link` trả riêng cho người gõ lệnh:
   (splash tướng thật, Riot ID, tướng, phép bổ trợ, đánh dấu người đội
   mình, mã trận VN, đồng hồ trận; cấp tài khoản chỉ hiện nếu spectator
   thật sự trả), nút Trước/Tiếp lật trang phòng.
+- `/du-doan-mo` — trận custom ARAM đang mở Dự đoán vui kèm số phiếu hai
+  đội, bỏ/đổi phiếu ngay tại đây; trận custom đã kết thúc thì người đã
+  link trong trận hoặc quản trị chốt đội thắng + MVP bằng menu ở lệnh này.
+- `/du-doan` — bảng điểm Dự đoán vui tuần này (thứ Hai–Chủ nhật, GMT+7)
+  và toàn thời gian.
 - `/leaderboard [bảng] [cửa sổ]` — thẻ xếp hạng top 5, lật trang, menu
   chọn bảng (Phong độ: tỉ lệ thắng/KDA; Chỉ số: tổng hạ gục, vua lên
   bảng, hỗ trợ, CS, vàng, mũ poro, cầu tuyết trúng; Sát thương: kỷ lục
