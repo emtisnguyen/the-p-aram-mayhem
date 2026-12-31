@@ -63,6 +63,13 @@
 # emtisnguyen/the-p-aram-mayhem qua GitHub API. Không có token thì bỏ qua êm,
 # /health báo chưa bật. Token chỉ để trong .env trên máy chạy bot, không ghi
 # vào code/repo, file public.json cũng không chứa puuid hay token.
+# Danh bạ trên trang là lưới thẻ thành viên: bot ghi lại tên hiển thị,
+# @username, avatar, banner + màu nhấn hồ sơ Discord (nếu tài khoản thật sự
+# có) mỗi khi thấy người đó trong server/lệnh, lúc khởi động thì quét lại
+# thành viên đã track và fetch hồ sơ Discord một lượt để banner/màu nhấn
+# hiện ra. Người cũ chưa được bot thấy lại thì thẻ dùng nền tướng tủ thật
+# từ Riot hoặc nền cầu băng, không bịa ảnh. Dưới 25 game thẻ chỉ hiện
+# tiến độ + tướng tủ, tuyệt đối không winrate/KDA.
 # Bật Message Content Intent + Server Members Intent trong Developer Portal
 # (lệnh !track của admin cần đọc nội dung tin nhắn).
 
@@ -174,6 +181,16 @@ class Profile:
     cs: int = 0
     playtime_minutes: int = 0
     joined_at: str = ""          # ngày đủ 5 game, chính thức vào đội
+    # thông tin Discord công khai cho thẻ danh bạ trên trang, bot ghi lại
+    # mỗi khi thấy người này; hồ sơ cũ chưa có thì để trống, trang tự dùng
+    # nền tướng tủ/nền cầu băng thay banner, không bịa ảnh người.
+    discord_username: str = ""        # @username (user.name)
+    discord_display_name: str = ""    # tên hiển thị trong server
+    avatar_url: str = ""              # CDN Discord, display_avatar
+    banner_url: str = ""              # chỉ có khi tài khoản thật sự có banner
+    accent_color: str = ""            # màu nhấn hồ sơ dạng #rrggbb, nếu có
+    discord_joined_at: str = ""       # ngày vào server Discord (ISO), nếu thấy
+    first_seen_at: str = ""           # lần đầu bot ghi hồ sơ này (ISO)
     badges: list = field(default_factory=list)
     champ_counts: Counter = field(default_factory=Counter)
     champ_wins: Counter = field(default_factory=Counter)
@@ -260,6 +277,12 @@ def _profile_to_dict(p):
         "games": p.games, "wins": p.wins, "k": p.k, "d": p.d, "a": p.a,
         "cs": p.cs, "playtime_minutes": p.playtime_minutes,
         "joined_at": p.joined_at, "badges": p.badges,
+        "discord_username": p.discord_username,
+        "discord_display_name": p.discord_display_name,
+        "avatar_url": p.avatar_url, "banner_url": p.banner_url,
+        "accent_color": p.accent_color,
+        "discord_joined_at": p.discord_joined_at,
+        "first_seen_at": p.first_seen_at,
         "champ_counts": dict(p.champ_counts), "champ_wins": dict(p.champ_wins),
         "item_counts": dict(p.item_counts),
         "augment_counts": dict(p.augment_counts),
@@ -276,7 +299,10 @@ def _profile_from_dict(data):
     for truong in ("riot_id", "puuid", "seen_match_ids", "needs_baseline",
                    "games", "wins", "k", "d", "a", "cs", "playtime_minutes",
                    "joined_at", "badges", "best_damage", "best_damage_champ",
-                   "best_tank", "best_tank_champ", "recent"):
+                   "best_tank", "best_tank_champ", "recent",
+                   "discord_username", "discord_display_name", "avatar_url",
+                   "banner_url", "accent_color", "discord_joined_at",
+                   "first_seen_at"):
         if truong in data:
             setattr(p, truong, data[truong])
     for truong in ("champ_counts", "champ_wins", "item_counts",
@@ -364,6 +390,79 @@ def get_profile(name, discord_id=None):
     return profiles.get(name.strip().lower())
 
 
+def _asset_url(asset, size):
+    """URL CDN của avatar/banner Discord, asset rỗng thì trả chuỗi trống."""
+    if not asset:
+        return ""
+    try:
+        return asset.with_size(size).url
+    except Exception:
+        return getattr(asset, "url", "") or ""
+
+
+def ghi_nhan_discord(user, day_du=False):
+    """Ghi lại thông tin Discord công khai của một người đã có hồ sơ.
+
+    Gọi mỗi khi bot thấy người đó: gõ lệnh, bấm nút, vào server, đổi tên/
+    avatar, hoặc vòng quét lúc khởi động. Chưa có hồ sơ thì bỏ qua, không
+    tự tạo hồ sơ chỉ vì thấy người ta trong server — danh bạ vẫn theo luật
+    link + chơi cùng đội.
+
+    day_du=True nghĩa là user vừa fetch thẳng từ Discord (fetch_user) nên
+    banner/màu nhấn trong đó là thật kể cả khi trống (người ta gỡ banner
+    thì thẻ cũng mất banner). day_du=False (member trong cache server)
+    thường không kèm banner/màu nhấn, nên chỉ ghi đè khi thật sự có,
+    tránh xóa mất banner đã fetch trước đó.
+    Trả hồ sơ nếu có thay đổi, không đổi gì thì None.
+    """
+    discord_id = getattr(user, "id", None)
+    if not discord_id or getattr(user, "bot", False):
+        return None
+    p = profiles.get(discord_id)
+    if p is None:
+        p = get_profile(getattr(user, "display_name", "") or "",
+                        discord_id)
+    if p is None:
+        return None
+    if not p.discord_id:
+        profiles.pop(p.name.strip().lower(), None)
+        p.discord_id = discord_id
+        profiles[discord_id] = p
+
+    moi = {
+        "discord_username": getattr(user, "name", "") or "",
+        "discord_display_name": getattr(user, "display_name", "") or "",
+        "avatar_url": _asset_url(getattr(user, "display_avatar", None), 256),
+    }
+    banner = _asset_url(getattr(user, "banner", None), 1024)
+    accent = getattr(user, "accent_color", None)
+    accent_hex = (f"#{accent.value:06x}"
+                  if accent is not None and getattr(accent, "value", None)
+                  is not None else "")
+    if day_du or banner:
+        moi["banner_url"] = banner
+    if day_du or accent_hex:
+        moi["accent_color"] = accent_hex
+    joined = getattr(user, "joined_at", None)  # chỉ Member mới có
+    if joined is not None:
+        try:
+            moi["discord_joined_at"] = joined.astimezone(TZ_VN).isoformat()
+        except Exception:
+            pass
+
+    doi = False
+    for truong, gia_tri in moi.items():
+        if gia_tri or truong in ("banner_url", "accent_color"):
+            if getattr(p, truong) != gia_tri:
+                setattr(p, truong, gia_tri)
+                doi = True
+    if not doi:
+        return None
+    save_profiles()
+    schedule_public_export("discord-profile")
+    return p
+
+
 def add_game(name, won, k=0, d=0, a=0, champ="", cs=0, minutes=0,
              items=None, spells=None, augments=None,
              discord_id=None, riot_id="", match_id="", played_at=None,
@@ -376,7 +475,8 @@ def add_game(name, won, k=0, d=0, a=0, champ="", cs=0, minutes=0,
     """Track thêm 1 game. Trả (profile, mốc vừa chạm hoặc None)."""
     p = get_profile(name, discord_id)
     if p is None:
-        p = Profile(name=name.strip(), discord_id=discord_id)
+        p = Profile(name=name.strip(), discord_id=discord_id,
+                    first_seen_at=datetime.now(TZ_VN).isoformat())
         profiles[_key(name, discord_id)] = p
     if discord_id and not p.discord_id:
         # trước track bằng tên, giờ biết discord_id thì chuyển key qua id
@@ -849,7 +949,8 @@ async def link_riot(discord_id, display_name, riot_id_text, client=None):
 
     p = get_profile(display_name, discord_id)
     if p is None:
-        p = Profile(name=display_name, discord_id=discord_id)
+        p = Profile(name=display_name, discord_id=discord_id,
+                    first_seen_at=datetime.now(TZ_VN).isoformat())
         profiles[discord_id] = p
     elif not p.discord_id:
         profiles.pop(display_name.strip().lower(), None)
@@ -2014,39 +2115,88 @@ def _top_counter(counter, wins=None, limit=5):
     return rows
 
 
+def _url_cdn_discord(url):
+    """Chỉ xuất URL ảnh đúng CDN Discord, link lạ thì bỏ trống."""
+    url = (url or "").strip()
+    if url.startswith(("https://cdn.discordapp.com/",
+                       "https://media.discordapp.net/")):
+        return url
+    return ""
+
+
+def _ngay_vao_doi_iso(joined_at):
+    """joined_at lưu dạng dd/mm/yyyy từ xưa, xuất thêm bản ISO để web xếp."""
+    try:
+        return datetime.strptime(
+            (joined_at or "").strip(), "%d/%m/%Y").date().isoformat()
+    except ValueError:
+        return ""
+
+
 def _public_progress(p):
+    """Dữ liệu thẻ danh bạ cho một người, kể cả đang cày 0-4 game.
+
+    Có tên hiển thị/@username/avatar/banner/màu nhấn Discord (thiếu thì
+    trống, web dùng nền tướng tủ hoặc nền cầu băng), Riot ID khi đã link
+    thật, tướng tủ, ngày vào danh bạ/tiến độ và trạng thái mốc 5/25.
+    Dưới 25 game (hoặc chưa link) tuyệt đối không kèm winrate/KDA —
+    phần đó chỉ nằm trong stats của _public_member khi đã mở.
+    Không xuất discord_id/puuid/token; URL avatar/banner là link CDN
+    công khai của Discord như mọi trang danh bạ vẫn hiện.
+    """
     if p.games < MOC_THANH_VIEN:
         next_milestone, remaining = MOC_THANH_VIEN, MOC_THANH_VIEN - p.games
+        trang_thai = "dang_cay"
     elif p.games < MOC_STATS:
         next_milestone, remaining = MOC_STATS, MOC_STATS - p.games
+        trang_thai = "thanh_vien"
     else:
         next_milestone, remaining = None, 0
+        trang_thai = "full_stats" if _public_stats_visible(p) else "thanh_vien"
+    linked = bool(p.riot_id and p.puuid)
+    accent = (p.accent_color or "").strip().lower()
+    if not (len(accent) == 7 and accent.startswith("#")
+            and all(c in "0123456789abcdef" for c in accent[1:])):
+        accent = ""
     return {
         "name": p.name,
+        "display_name": p.discord_display_name or p.name,
+        "username": p.discord_username,
+        "avatar_url": _url_cdn_discord(p.avatar_url),
+        "banner_url": _url_cdn_discord(p.banner_url),
+        "accent_color": accent,
+        "riot_id": p.riot_id if linked else "",
+        "main_champ": p.main_champ,
         "games": p.games,
         "is_member": p.is_member,
-        "linked": bool(p.riot_id and p.puuid),
+        "linked": linked,
         "stats_visible": _public_stats_visible(p),
+        "status": trang_thai,
+        "is_live": False,  # build_public_data điền theo trận đang chạy
+        "live_champ": "",
+        "live_mode": "",
+        "joined_at": p.joined_at,
+        "joined_date": _ngay_vao_doi_iso(p.joined_at),
+        "discord_joined_at": p.discord_joined_at,
+        "first_seen_at": p.first_seen_at,
+        "badges": [b.strip() for b in p.badge_text().split("·")
+                   if b.strip() and b.strip() != "—"
+                   and (b.strip() != "Mở full stats"
+                        or _public_stats_visible(p))],
         "next_milestone": next_milestone,
         "remaining_games": remaining,
         "progress_percent": round(min(p.games, MOC_STATS) / MOC_STATS * 100),
+        "member_progress_percent": round(
+            min(p.games, MOC_THANH_VIEN) / MOC_THANH_VIEN * 100),
     }
 
 
 def _public_member(p):
     member = _public_progress(p)
-    member.update({
-        "joined_at": p.joined_at,
-        "badges": [b.strip() for b in p.badge_text().split("·")
-                   if b.strip() and b.strip() != "—"
-                   and (b.strip() != "Mở full stats"
-                        or _public_stats_visible(p))],
-        "stats": None,
-    })
+    member["stats"] = None
     if not _public_stats_visible(p):
         return member
     streak = _streaks(p) if p.recent else None
-    member["riot_id"] = p.riot_id
     member["stats"] = {
         "wins": p.wins,
         "losses": p.losses,
@@ -2191,8 +2341,20 @@ def build_public_data(now=None):
     updated_at = now or datetime.now(TZ_VN)
     if updated_at.tzinfo is None:
         updated_at = updated_at.replace(tzinfo=TZ_VN)
+    progress = [_public_progress(p) for p in everyone]
+    member_rows = [_public_member(p) for p in members]
+    # đánh dấu Đang trên cầu lên thẻ danh bạ, khớp theo Riot ID đã link
+    # (duy nhất trong đội) — custom đã bị lọc khỏi live ở trên nên thẻ
+    # không lộ trận custom ra trang công khai.
+    live_theo_riot = {m["riot_id"]: m for m in live if m.get("riot_id")}
+    for row in progress + member_rows:
+        tran = live_theo_riot.get(row.get("riot_id") or "")
+        if tran:
+            row["is_live"] = True
+            row["live_champ"] = tran.get("champ") or ""
+            row["live_mode"] = tran.get("mode") or ""
     return {
-        "version": 1,
+        "version": 2,
         "updated_at": updated_at.astimezone(TZ_VN).isoformat(),
         "totals": {
             "profiles_tracked": len(everyone),
@@ -2205,8 +2367,8 @@ def build_public_data(now=None):
             "live_players": len(live),
             "recent_matches": len(recent),
         },
-        "progress": [_public_progress(p) for p in everyone],
-        "members": [_public_member(p) for p in members],
+        "progress": progress,
+        "members": member_rows,
         "live_games": live,
         "recent_matches": recent,
     }
@@ -4086,11 +4248,60 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 _synced = False
 
 
+async def lam_moi_the_discord():
+    """Quét lại thẻ Discord của người đã track, chạy nền lúc khởi động.
+
+    Member trong cache server cho tên/@username/avatar/ngày vào server;
+    banner + màu nhấn hồ sơ Discord không nằm trong cache đó nên fetch
+    thẳng từng người đã có hồ sơ một lượt. Ai lỗi thì bỏ qua người đó,
+    vòng sau (restart/lệnh/member update) ghi bù. Cộng đồng nhỏ nên
+    fetch tuần tự là đủ, không spam API.
+    """
+    try:
+        for guild in bot.guilds:
+            for member in guild.members:
+                ghi_nhan_discord(member)
+        for p in sorted_profiles():
+            if not p.discord_id:
+                continue
+            try:
+                user = await bot.fetch_user(p.discord_id)
+            except Exception:
+                continue
+            ghi_nhan_discord(user, day_du=True)
+        schedule_public_export("discord-profile")
+    except Exception as loi:
+        print(f"Quét thẻ Discord lúc khởi động bị lỗi: {loi}")
+
+
+@bot.event
+async def on_member_join(member):
+    ghi_nhan_discord(member)
+
+
+@bot.event
+async def on_member_update(before, after):
+    ghi_nhan_discord(after)
+
+
+@bot.event
+async def on_user_update(before, after):
+    ghi_nhan_discord(after)
+
+
+@bot.event
+async def on_interaction(interaction):
+    # ai gõ lệnh/bấm nút là bot thấy người đó, ghi lại thẻ Discord luôn
+    ghi_nhan_discord(interaction.user)
+
+
 @bot.event
 async def on_ready():
     global _synced, _public_export_enabled
     _public_export_enabled = True
     schedule_public_export("startup")
+    # quét avatar/banner/@username cho thẻ danh bạ, chạy nền khỏi chặn sync
+    asyncio.get_running_loop().create_task(lam_moi_the_discord())
     if not _synced:
         # nút Dự đoán vui trên tin nhắn cũ còn bấm được sau restart,
         # kết quả đã chốt mà chưa đăng được thì đăng bù một lần
@@ -4118,6 +4329,7 @@ async def on_ready():
 
 
 def _profile_for(user):
+    ghi_nhan_discord(user)  # xem hồ sơ ai là ghi lại thẻ Discord của người đó
     p = get_profile(user.display_name, user.id)
     return p or get_profile(user.name)
 
@@ -4145,6 +4357,7 @@ async def link_slash(interaction: discord.Interaction, riot_id: str):
     await interaction.response.defer(ephemeral=True, thinking=True)
     xong, cau_tra_loi = await link_riot(
         interaction.user.id, interaction.user.display_name, riot_id)
+    ghi_nhan_discord(interaction.user)
     await interaction.followup.send(cau_tra_loi, ephemeral=True)
 
 

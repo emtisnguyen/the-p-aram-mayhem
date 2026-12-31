@@ -8,9 +8,18 @@ riêng; repo này giữ bản tĩnh, code bot với tài liệu.
 - Hero cầu băng, giới thiệu nhóm, phần Đang giao tranh (ai đã link Riot ID
   đang trong trận ARAM/Mayhem: tướng, chế độ, map nếu xác định được, thời
   gian đã chơi, đồng đội cùng phòng; chưa đủ 25 game vẫn hiện, không stats;
-  hết trận tự mất, trang tự tải lại dữ liệu mỗi phút), danh bạ thành viên +
-  tiến độ, bảng phong độ theo winrate/KDA và lịch sử trận gần nhất, đọc từ
-  `data/public.json` do bot đẩy lên. Chưa có dữ liệu thì để trống.
+  hết trận tự mất, trang tự tải lại dữ liệu mỗi phút), bảng phong độ theo
+  winrate/KDA và lịch sử trận gần nhất, đọc từ `data/public.json` do bot
+  đẩy lên. Chưa có dữ liệu thì để trống, không số mẫu.
+- Danh bạ lưới thẻ thành viên: tổng thành viên/đã link/full stats/đang
+  cày tính thật từ `public.json`; mỗi thẻ có banner Discord phủ đầu thẻ
+  (chưa có thì nền tướng tủ thật từ Riot, không bịa ảnh người), avatar
+  tròn, tên, @username/Riot ID, nhãn Đang cày vào đội/Thành viên/Full
+  stats/Đang trên cầu, thanh tiến độ 5 + 25, ngày gia nhập và nút Xem
+  hồ sơ mở panel chi tiết (đủ 25 + link mới có winrate/KDA/top tướng/đồ/
+  lõi, dưới 25 chỉ tiến độ). Tìm theo tên/@username/Riot ID (không dấu
+  cũng khớp), lọc Tất cả/Đã link/Thành viên/Full stats, sắp xếp Mới gia
+  nhập/Tiến độ/Tên, đổi lưới/danh sách, phân trang 12 người/trang.
 - Custom: nhập tên, phòng chờ, ghim người vào đội Xanh/Đỏ, chia ngẫu
   nhiên đủ hai đội (đã ghim thì không bị bốc lại), chia lại/xóa hết được.
 - Thẻ profile (chỉ trên Discord, gõ `/profile`): Riot ID, tiến độ, ngày

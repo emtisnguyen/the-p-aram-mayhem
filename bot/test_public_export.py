@@ -129,7 +129,18 @@ class TestDuLieuCongKhai(unittest.TestCase):
         theo_ten = {m["name"]: m for m in data["members"]}
         self.assertNotIn("DangCay", theo_ten)
         self.assertIsNone(theo_ten["ThanhVien"]["stats"])
-        self.assertNotIn("riot_id", theo_ten["ThanhVien"])
+        # thẻ danh bạ hiện Riot ID đã link + tướng tủ, nhưng dưới 25
+        # tuyệt đối không winrate/KDA
+        self.assertEqual(theo_ten["ThanhVien"]["riot_id"], "ThanhVien#VN2")
+        self.assertEqual(theo_ten["ThanhVien"]["main_champ"], "Braum")
+        self.assertEqual(theo_ten["ThanhVien"]["status"], "thanh_vien")
+        self.assertTrue(theo_ten["ThanhVien"]["is_live"])
+        self.assertEqual(theo_ten["ThanhVien"]["live_champ"], "Lux")
+        for truong in ("winrate", "kda", "wins", "losses"):
+            self.assertNotIn(truong, theo_ten["ThanhVien"])
+        self.assertEqual(theo_ten["Du25ChuaLink"]["riot_id"], "")
+        self.assertEqual(theo_ten["Du25ChuaLink"]["status"], "thanh_vien")
+        self.assertEqual(theo_ten["MoStats"]["status"], "full_stats")
         self.assertIsNone(theo_ten["Du25ChuaLink"]["stats"])
         self.assertIsNone(theo_ten["Du25RiotChuaPuuid"]["stats"])
         self.assertEqual(theo_ten["MoStats"]["stats"]["winrate"], 60.0)
@@ -275,13 +286,126 @@ class TestDuLieuCongKhai(unittest.TestCase):
         self.assertEqual(ly_do, ["link"])
 
 
+class AssetGia:
+    def __init__(self, url):
+        self.url = url
+
+    def with_size(self, size):
+        return AssetGia(f"{self.url}?size={size}")
+
+
+class MauGia:
+    def __init__(self, value):
+        self.value = value
+
+
+class UserGia:
+    def __init__(self, discord_id, name, display_name, avatar=None,
+                 banner=None, accent=None, joined_at=None):
+        self.id = discord_id
+        self.name = name
+        self.display_name = display_name
+        self.bot = False
+        self.display_avatar = AssetGia(avatar) if avatar else None
+        self.banner = AssetGia(banner) if banner else None
+        self.accent_color = MauGia(accent) if accent is not None else None
+        self.joined_at = joined_at
+
+
+class TestTheDanhBaDiscord(unittest.TestCase):
+    def setUp(self):
+        bot.profiles.clear()
+        bot.live_games.clear()
+        os.environ.pop("GITHUB_TOKEN", None)
+
+    def tearDown(self):
+        bot.profiles.clear()
+        bot.live_games.clear()
+
+    def test_ghi_nhan_avatar_banner_mau_va_xuat_the(self):
+        from datetime import datetime, timezone
+        p = ho_so("Minh", 7, 555001, "Minh#VN2", "puuid-minh", 4)
+        user = UserGia(
+            555001, "minh.aram", "Minh Cầu Băng",
+            avatar="https://cdn.discordapp.com/avatars/555001/abc.png",
+            banner="https://cdn.discordapp.com/banners/555001/def.png",
+            accent=0x19E3C2,
+            joined_at=datetime(2026, 12, 30, tzinfo=timezone.utc))
+        self.assertIs(bot.ghi_nhan_discord(user, day_du=True), p)
+        # ghi lại y hệt thì không đổi gì nữa
+        self.assertIsNone(bot.ghi_nhan_discord(user, day_du=True))
+        # member trong cache không kèm banner thì không xóa banner cũ
+        cache = UserGia(555001, "minh.aram", "Minh Cầu Băng",
+                        avatar="https://cdn.discordapp.com/avatars/"
+                               "555001/abc.png")
+        self.assertIsNone(bot.ghi_nhan_discord(cache))
+        self.assertIn("banners/555001", p.banner_url)
+
+        data = bot.build_public_data()
+        self.assertEqual(data["version"], 2)
+        the = data["members"][0]
+        self.assertEqual(the["display_name"], "Minh Cầu Băng")
+        self.assertEqual(the["username"], "minh.aram")
+        self.assertIn("avatars/555001", the["avatar_url"])
+        self.assertIn("banners/555001", the["banner_url"])
+        self.assertEqual(the["accent_color"], "#19e3c2")
+        self.assertEqual(the["joined_date"], "2026-01-01")
+        self.assertTrue(the["discord_joined_at"].startswith("2026-12-30"))
+        self.assertIsNone(the["stats"])  # 7 game: chỉ tiến độ
+        chuoi = json.dumps(data, ensure_ascii=False)
+        for bi_mat in ("puuid-minh", "discord_id", "seen_match_ids"):
+            self.assertNotIn(bi_mat, chuoi)
+
+    def test_nguoi_chua_co_ho_so_thi_khong_tu_tao(self):
+        la = UserGia(555099, "nguoi.la", "Người Lạ",
+                     avatar="https://cdn.discordapp.com/avatars/1/x.png")
+        self.assertIsNone(bot.ghi_nhan_discord(la, day_du=True))
+        self.assertEqual(bot.profiles, {})
+
+    def test_ho_so_cu_thieu_truong_discord_van_doc_va_xuat(self):
+        cu = {"name": "Cu", "discord_id": 555002, "games": 3,
+              "riot_id": "Cu#VN2", "puuid": "puuid-cu"}
+        p = bot._profile_from_dict(cu)
+        bot.profiles[555002] = p
+        data = bot.build_public_data()
+        the = data["progress"][0]
+        self.assertEqual(the["status"], "dang_cay")
+        self.assertEqual(the["avatar_url"], "")
+        self.assertEqual(the["banner_url"], "")
+        self.assertEqual(the["username"], "")
+        self.assertEqual(the["riot_id"], "Cu#VN2")
+        # lưu/đọc lại giữ nguyên trường thẻ mới
+        p.discord_username = "cu.aram"
+        doc_lai = bot._profile_from_dict(bot._profile_to_dict(p))
+        self.assertEqual(doc_lai.discord_username, "cu.aram")
+
+    def test_url_anh_la_va_mau_sai_thi_khong_xuat(self):
+        p = ho_so("La", 6, 555003, "La#VN2", "puuid-la", 3)
+        p.avatar_url = "https://example.com/anh-gia.png"
+        p.banner_url = "javascript:alert(1)"
+        p.accent_color = "do-choi"
+        the = bot.build_public_data()["members"][0]
+        self.assertEqual(the["avatar_url"], "")
+        self.assertEqual(the["banner_url"], "")
+        self.assertEqual(the["accent_color"], "")
+
+
 class TestTrangCongKhai(unittest.TestCase):
     def test_trang_doc_public_json_va_giu_menu(self):
         html = (REPO / "index.html").read_text(encoding="utf-8")
         self.assertIn("fetch('data/public.json'", html)
         for ma in ("statMembers", "statLive", "statGames", "liveBox",
-                   "phongDoBody", "danhBaBox", "tinBox", "publicUpdated"):
+                   "phongDoBody", "danhBaBox", "tinBox", "publicUpdated",
+                   "danhBaTong", "danhBaTim", "danhBaLoc", "danhBaSap",
+                   "danhBaLuoi", "danhBaDanhSach", "danhBaDem",
+                   "danhBaTrang", "danhBaModal", "danhBaPanel"):
             self.assertIn(f'id="{ma}"', html)
+        # danh bạ lưới thẻ: lọc/sắp xếp/phân trang 12 người, nhãn mốc 5/25
+        for chu in ("Tất cả", "Đã link", "Thành viên", "Full stats",
+                    "Mới gia nhập", "Tiến độ", "Xem hồ sơ",
+                    "Đang cày vào đội", "Đang trên cầu",
+                    "const DB_MOI_TRANG = 12"):
+            self.assertIn(chu, html)
         self.assertIn('data-go="home" class="on">Trang chủ<', html)
         self.assertIn('data-go="custom">Custom<', html)
         self.assertIsNone(re.search(r"(?<![A-Za-z])AI(?![A-Za-z])", html))

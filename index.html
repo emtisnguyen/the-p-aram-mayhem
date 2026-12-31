@@ -307,6 +307,127 @@ tr:last-child td{border-bottom:none}
 .champ-btn small .w{color:var(--green)}
 .build-src{color:var(--muted);font-size:13.5px;margin-top:18px}
 
+/* ===== danh bạ: lưới thẻ thành viên cầu băng ===== */
+.db-summary{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.db-summary .o{flex:1;min-width:128px;border:1px solid var(--line);padding:13px 16px;
+  background:color-mix(in srgb,var(--card) 92%,transparent);
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.db-summary .v{font-size:27px;font-weight:900;font-style:italic;line-height:1;color:#fff}
+.db-summary .v em{font-style:italic;color:var(--teal)}
+.db-summary .k{margin-top:4px;font-size:11.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.db-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.db-tools input[type=search],.db-tools select{padding:11px 14px;border:1px solid var(--line);
+  background:var(--bg2);color:var(--text);font-size:15px;font-family:inherit;
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.db-tools input[type=search]{flex:1;min-width:210px}
+.db-tools input[type=search]:focus,.db-tools select:focus{outline:2px solid var(--teal2)}
+.db-filters{display:flex;gap:7px;flex-wrap:wrap}
+.db-chip{appearance:none;border:1px solid var(--line);background:rgba(8,26,46,.75);color:var(--muted);
+  font-size:13.5px;font-weight:800;padding:9px 14px;cursor:pointer;transition:.15s;
+  clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}
+.db-chip:hover{color:var(--gold);border-color:var(--gold)}
+.db-chip.on{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03231d;border-color:transparent}
+.db-chip .n{opacity:.75;font-weight:700}
+.db-view{display:flex;gap:7px;margin-left:auto}
+.db-count{color:var(--muted);font-size:14px;margin-bottom:16px}
+.db-count b{color:var(--teal)}
+.db-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(262px,100%),1fr));gap:18px}
+.db-card{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--card2) 96%,transparent),color-mix(in srgb,var(--card) 96%,transparent));
+  clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,20px 100%,0 calc(100% - 20px));
+  transition:.15s;overflow:hidden}
+.db-card:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 16px 34px rgba(0,0,0,.5)}
+.db-banner{position:relative;height:104px;flex:0 0 auto;overflow:hidden;
+  background:linear-gradient(120deg,#0a2c4d,#0d4a5e 55%,#123a6e)}
+.db-banner img.anh{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.db-banner::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(4,16,30,.08),rgba(4,16,30,.55) 78%,rgba(10,33,56,.96))}
+.db-banner .poro{position:absolute;right:12px;top:10px;width:40px;height:40px;opacity:.9;z-index:1}
+.db-live{position:absolute;left:12px;top:10px;z-index:2;display:inline-flex;gap:7px;align-items:center;
+  padding:4px 11px;font-size:11.5px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;
+  background:rgba(90,8,24,.85);color:#ffd7dd;border:1px solid var(--red)}
+.db-live i{width:8px;height:8px;border-radius:50%;background:#ff5d73;animation:db-nhip 1.4s infinite}
+@keyframes db-nhip{0%,100%{opacity:1}50%{opacity:.3}}
+.db-body{position:relative;padding:0 18px 18px;display:flex;flex-direction:column;flex:1}
+.db-ava-wrap{position:relative;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;
+  margin-top:-38px;z-index:2;flex:0 0 auto;overflow:hidden;
+  border:3px solid var(--card2);background:linear-gradient(135deg,#0d4a5e,#123a6e);
+  box-shadow:0 8px 20px rgba(0,0,0,.55);font-size:30px;font-weight:900;font-style:italic;color:var(--ice)}
+.db-ava{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.db-ten{font-size:20px;font-weight:900;line-height:1.2;margin-top:10px;overflow-wrap:anywhere}
+.db-phu{color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
+.db-phu .riot{color:var(--ice);font-weight:700}
+.db-nhan{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.db-nhan .chip{display:inline-flex;gap:6px;align-items:center}
+.db-nhan .chip .lol-icon{width:20px;height:20px}
+.db-nhan .chip.cay{border-color:var(--orange);color:#ffb27a}
+.db-nhan .chip.tv{border-color:var(--teal2);color:var(--teal)}
+.db-nhan .chip.full{border-color:var(--gold);color:var(--gold)}
+.db-nhan .chip.live{border-color:var(--red);color:#ff9dab}
+.db-bar{margin-top:13px}
+.db-bar .dong{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted);font-weight:700}
+.db-bar .dong b{color:var(--ice)}
+.db-bar .track{height:8px;background:rgba(127,212,255,.13);border:1px solid var(--line);margin-top:5px;overflow:hidden}
+.db-bar .fill{height:100%;background:linear-gradient(90deg,var(--teal2),var(--teal))}
+.db-bar.vang .fill{background:linear-gradient(90deg,#d9a93b,var(--gold))}
+.db-ngay{color:var(--muted);font-size:13px;margin-top:13px}
+.db-ngay b{color:var(--text)}
+.db-xem{margin-top:auto;padding-top:16px}
+.db-xem button{width:100%;justify-content:center}
+.db-list{display:grid;gap:12px}
+.db-list .db-card{flex-direction:row;align-items:stretch}
+.db-list .db-banner{width:190px;height:auto;min-height:132px;flex:0 0 auto}
+.db-list .db-banner::after{background:linear-gradient(90deg,rgba(4,16,30,.05),rgba(10,33,56,.92))}
+.db-list .db-body{padding:16px 18px;flex-direction:row;gap:18px;align-items:center;flex-wrap:wrap}
+.db-list .db-ava-wrap{margin-top:0;width:64px;height:64px;font-size:25px}
+.db-list .db-chinh{flex:1;min-width:210px}
+.db-list .db-ten{margin-top:0}
+.db-list .db-tien{flex:1;min-width:230px}
+.db-list .db-bar{margin-top:8px}
+.db-list .db-xem{padding-top:0;margin-top:0}
+.db-list .db-xem button{width:auto}
+@media(max-width:640px){
+  .db-view{margin-left:0}
+  .db-list .db-card{flex-direction:column}
+  .db-list .db-banner{width:auto;height:84px;min-height:0}
+  .db-list .db-body{flex-direction:column;align-items:stretch}
+  .db-list .db-ava-wrap{margin-top:-32px}
+  .db-list .db-xem button{width:100%}
+}
+.db-pages{display:flex;gap:7px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:24px}
+.db-pages button{appearance:none;min-width:40px;padding:9px 13px;border:1px solid var(--line);
+  background:rgba(8,26,46,.75);color:var(--muted);font-size:14px;font-weight:800;cursor:pointer;transition:.15s;
+  clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}
+.db-pages button:hover:not(:disabled){color:var(--gold);border-color:var(--gold)}
+.db-pages button.on{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#03231d;border-color:transparent}
+.db-pages button:disabled{opacity:.4;cursor:default}
+.db-modal{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px;
+  background:rgba(2,10,20,.78);backdrop-filter:blur(4px)}
+.db-modal[hidden]{display:none}
+.db-panel{width:min(640px,100%);max-height:calc(100vh - 36px);overflow:auto;border:1px solid var(--gold);
+  background:linear-gradient(180deg,var(--card2),var(--card));box-shadow:0 24px 60px rgba(0,0,0,.65);
+  clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px))}
+.db-panel .db-banner{height:150px}
+.db-panel .db-body{padding:0 26px 26px}
+.db-panel .db-ava-wrap{width:96px;height:96px;margin-top:-48px;font-size:38px}
+.db-panel .db-ten{font-size:27px}
+.db-dong{position:absolute;right:12px;top:12px;z-index:3;width:38px;height:38px;border:1px solid var(--gold);
+  background:rgba(4,16,30,.85);color:var(--gold);font-size:17px;cursor:pointer;line-height:1}
+.db-dong:hover{background:rgba(240,199,94,.2)}
+.db-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:18px}
+.db-stats .o{border:1px solid var(--line);padding:11px 13px;background:rgba(6,22,40,.55)}
+.db-stats .v{font-size:20px;font-weight:900;font-style:italic;color:#fff;line-height:1.15}
+.db-stats .k{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:3px}
+.db-muc{margin-top:18px}
+.db-muc h4{font-size:12.5px;letter-spacing:2px;text-transform:uppercase;color:var(--teal);margin-bottom:9px}
+.db-muc .dong{display:flex;gap:9px;align-items:center;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);font-size:14.5px}
+.db-muc .dong:last-child{border-bottom:none}
+.db-muc .dong .nm{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.db-muc .dong .so{color:var(--muted);white-space:nowrap}
+.db-muc .dong .so b{color:var(--ice)}
+.db-ghi{color:var(--muted);font-size:14px;margin-top:16px}
+.db-ghi b{color:var(--ice)}
+
 footer{margin-top:76px;border-top:1px solid var(--line);padding:34px 0 46px;color:var(--muted);font-size:14px;
   background:rgba(4,16,30,.72)}
 footer .wrap{display:grid;gap:10px}
@@ -433,10 +554,32 @@ footer .wrap{display:grid;gap:10px}
     <div class="sec-head"><span class="tag">Checkpoint 03</span>
       <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3165.png" alt="Quỷ Thư Morello" data-item-id="3165" tabindex="0"> Danh bạ</h2></div>
     <p class="sec-desc">Đủ 5 game cùng đội là tự vào danh bạ, đủ 25 game là mở full stats.
-      Trước mốc 25 chỉ hiện tiến độ, chưa hiện stats.</p>
+      Trước mốc 25 chỉ hiện tiến độ, chưa hiện stats. Thẻ hiện ảnh đại diện và
+      banner Discord của từng người, ai chưa có banner thì lấy nền tướng tủ.</p>
     <p class="updated-line" id="publicUpdated">Đang đọc dữ liệu đội…</p>
+    <div class="db-summary" id="danhBaTong" aria-label="Tổng quan danh bạ"></div>
+    <div class="db-tools">
+      <input type="search" id="danhBaTim" placeholder="Tìm theo tên, @username hoặc Riot ID…" autocomplete="off" aria-label="Tìm trong danh bạ">
+      <div class="db-filters" id="danhBaLoc" role="group" aria-label="Lọc danh bạ">
+        <button type="button" class="db-chip on" data-loc="tat-ca">Tất cả</button>
+        <button type="button" class="db-chip" data-loc="da-link">Đã link</button>
+        <button type="button" class="db-chip" data-loc="thanh-vien">Thành viên</button>
+        <button type="button" class="db-chip" data-loc="full-stats">Full stats</button>
+      </div>
+      <select id="danhBaSap" aria-label="Sắp xếp danh bạ">
+        <option value="moi">Mới gia nhập</option>
+        <option value="tien-do">Tiến độ</option>
+        <option value="ten">Tên</option>
+      </select>
+      <div class="db-view" role="group" aria-label="Kiểu hiện danh bạ">
+        <button type="button" class="db-chip on" id="danhBaLuoi" aria-pressed="true">Lưới</button>
+        <button type="button" class="db-chip" id="danhBaDanhSach" aria-pressed="false">Danh sách</button>
+      </div>
+    </div>
+    <p class="db-count" id="danhBaDem"></p>
     <div id="danhBaBox"><div class="empty"><p class="big">0</p>
       <p>Chưa có dữ liệu đội trên trang. Chơi cùng nhau đủ <b>5 game</b> là tự có tên ở đây.</p></div></div>
+    <nav class="db-pages" id="danhBaTrang" aria-label="Trang danh bạ"></nav>
   </section>
 
   <section class="block" id="tin-cau-bang">
@@ -535,6 +678,10 @@ footer .wrap{display:grid;gap:10px}
 </div>
 
 </main>
+
+<div class="db-modal" id="danhBaModal" hidden>
+  <div class="db-panel" role="dialog" aria-modal="true" aria-label="Hồ sơ thành viên" id="danhBaPanel"></div>
+</div>
 
 <div id="musicPlayer" aria-hidden="true"></div>
 
@@ -727,6 +874,364 @@ const ngayGio = iso => {
     day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
+// ===== danh bạ: lưới thẻ thành viên =====
+// Gộp progress (mọi người, kể cả đang cày 0-4) với members (đủ 5, có stats
+// khi đủ 25 + đã link). Dữ liệu cũ thiếu avatar/banner thì thẻ dùng nền
+// tướng tủ thật từ Riot, không có tướng tủ nữa thì nền cầu băng + poro.
+const DB_MOI_TRANG = 12
+const dbState = { ds: [], hienThi: [], tim: '', loc: 'tat-ca',
+  sap: 'moi', kieu: 'grid', trang: 1 }
+const escT = v => esc(String(v == null ? '' : v))
+const urlDiscord = u => /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//.test(u || '') ? u : ''
+const mauNhanDb = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : ''
+const tenTuongHopLe = t => /^[A-Za-z0-9]+$/.test(t || '') ? t : ''
+const splashTuong = t => tenTuongHopLe(t)
+  ? `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${t}_0.jpg` : ''
+const iconTuongDb = t => tenTuongHopLe(t)
+  ? `https://ddragon.leagueoflegends.com/cdn/14.24.1/img/champion/${t}.png` : ''
+const ANH_PORO = 'https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/2052.png'
+const boDauDb = s => String(s || '').normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+  .toLowerCase().trim()
+
+function mocThoiGianDb(v) {
+  if (!v) return 0
+  const s = String(v).trim()
+  const vn = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+  if (vn) return new Date(+vn[3], +vn[2] - 1, +vn[1]).getTime() || 0
+  const t = new Date(s).getTime()
+  return Number.isFinite(t) ? t : 0
+}
+function ngayDb(v) {
+  const t = mocThoiGianDb(v)
+  if (!t) return ''
+  return new Date(t).toLocaleDateString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit',
+    year: 'numeric' })
+}
+// ngày để xếp "Mới gia nhập": vào danh bạ trước, chưa vào thì ngày bot
+// ghi hồ sơ / ngày vào server Discord, không có gì thì xếp cuối
+const ngayXepDb = m => mocThoiGianDb(m.joined_date || m.joined_at)
+  || mocThoiGianDb(m.first_seen_at) || mocThoiGianDb(m.discord_joined_at)
+
+function chuanHoaDanhBa(data) {
+  const progress = Array.isArray(data.progress) ? data.progress : []
+  const members = Array.isArray(data.members) ? data.members : []
+  const live = Array.isArray(data.live_games) ? data.live_games : []
+  const theoTen = new Map()
+  const ds = []
+  const them = m => {
+    const khoa = boDauDb(m.username || m.riot_id || m.name || '')
+    if (khoa && theoTen.has(khoa)) {
+      Object.assign(theoTen.get(khoa), m) // members đè progress: có stats
+      return theoTen.get(khoa)
+    }
+    const ban = { ...m }
+    ds.push(ban)
+    if (khoa) theoTen.set(khoa, ban)
+    return ban
+  }
+  progress.forEach(them)
+  members.forEach(them)
+  // dữ liệu bot cũ chưa có is_live trên thẻ thì khớp từ live_games
+  for (const tran of live) {
+    const m = ds.find(x => (tran.riot_id && x.riot_id === tran.riot_id)
+      || (tran.name && boDauDb(x.name) === boDauDb(tran.name)))
+    if (m && !m.is_live) {
+      m.is_live = true
+      m.live_champ = m.live_champ || tran.champ || ''
+      m.live_mode = m.live_mode || tran.mode || ''
+    }
+  }
+  for (const m of ds) {
+    m.games = soThat(m.games)
+    m.tenHien = m.display_name || m.name || 'Chưa rõ tên'
+    m.tuongTu = m.main_champ || (m.stats && m.stats.main_champ) || ''
+    m.daLink = Boolean(m.linked || m.riot_id)
+    m.laThanhVien = Boolean(m.is_member) || m.games >= 5
+    m.moStats = Boolean(m.stats)
+  }
+  return ds
+}
+
+const nhanTrangThaiDb = m => m.moStats
+  ? ['full', 'Full stats']
+  : m.laThanhVien ? ['tv', 'Thành viên'] : ['cay', 'Đang cày vào đội']
+
+function thanhTienDoDb(nhan, hienTai, moc, vang) {
+  const phanTram = Math.min(100, Math.max(0, hienTai / moc * 100))
+  return `<div class="db-bar${vang ? ' vang' : ''}">
+    <div class="dong"><span>${nhan}</span><b>${Math.min(hienTai, moc)}/${moc} game</b></div>
+    <div class="track"><div class="fill" style="width:${phanTram}%"></div></div>
+  </div>`
+}
+
+function dauTheDb(m) {
+  const banner = urlDiscord(m.banner_url)
+  const splash = splashTuong(m.tuongTu)
+  const nen = banner || splash
+  const mau = mauNhanDb(m.accent_color)
+  const kieuNen = !nen && mau
+    ? ` style="background:linear-gradient(120deg,${mau},#0d2a47 78%)"` : ''
+  return `<div class="db-banner"${kieuNen}>
+    <img class="poro" src="${ANH_PORO}" alt="">
+    ${nen ? `<img class="anh" src="${escT(nen)}" alt="" loading="lazy"${
+      banner && splash ? ` data-du-phong="${escT(splash)}"` : ''}>` : ''}
+    ${m.is_live ? '<span class="db-live"><i></i>Đang trên cầu</span>' : ''}
+  </div>`
+}
+const avatarDb = m => urlDiscord(m.avatar_url) || iconTuongDb(m.tuongTu) || ANH_PORO
+
+function thanTheDb(m, idx, trongPanel) {
+  const [lopNhan, nhan] = nhanTrangThaiDb(m)
+  const mau = mauNhanDb(m.accent_color)
+  const phu = [
+    m.username ? '@' + m.username : '',
+    m.riot_id ? `<span class="riot">${escT(m.riot_id)}</span>` : '',
+  ].filter(Boolean)
+  const ngayVao = ngayDb(m.joined_date || m.joined_at)
+  const ngayCay = ngayDb(m.first_seen_at || m.discord_joined_at)
+  const dongNgay = m.laThanhVien
+    ? (ngayVao ? `Vào danh bạ <b>${ngayVao}</b>` : 'Đã vào danh bạ')
+    : (ngayCay ? `Đang cày từ <b>${ngayCay}</b>` : 'Đang cày vào đội')
+  const nhanPhu = (Array.isArray(m.badges) ? m.badges : [])
+    .filter(b => !['Thành viên', 'Mở full stats'].includes(b))
+  return `
+    <span class="db-ava-wrap" aria-hidden="true"${mau ? ` style="border-color:${mau}"` : ''}>${
+      escT((m.tenHien || '?').trim().charAt(0).toUpperCase())}<img class="db-ava"
+      src="${escT(avatarDb(m))}" alt="" loading="lazy" data-du-phong="${ANH_PORO}"></span>
+    <div class="db-chinh">
+      <h3 class="db-ten">${escT(m.tenHien)}</h3>
+      ${phu.length ? `<p class="db-phu">${phu.map(x =>
+        x.startsWith('<') ? x : escT(x)).join(' · ')}</p>` : ''}
+      <div class="db-nhan">
+        <span class="chip ${lopNhan}">${nhan}</span>
+        ${m.is_live ? `<span class="chip live">Đang trên cầu${
+          m.live_champ ? ' · ' + escT(m.live_champ) : ''}</span>` : ''}
+        ${m.tuongTu ? `<span class="chip">${iconTuongDb(m.tuongTu)
+          ? `<img class="lol-icon" src="${iconTuongDb(m.tuongTu)}" alt="">` : ''
+          }Tướng tủ: ${escT(m.tuongTu)}</span>` : ''}
+        ${nhanPhu.map(b => `<span class="chip gold">${escT(b)}</span>`).join('')}
+      </div>
+      <p class="db-ngay">${dongNgay} · ${m.games} game đã ghi</p>
+    </div>
+    <div class="db-tien">
+      ${thanhTienDoDb('Vào danh bạ', m.games, 5, false)}
+      ${thanhTienDoDb('Mở full stats', m.games, 25, true)}
+    </div>
+    ${trongPanel ? '' : `<div class="db-xem">
+      <button type="button" class="btn btn-sm" data-xem-ho-so="${idx}">Xem hồ sơ</button>
+    </div>`}`
+}
+
+function theDanhBa(m, idx) {
+  return `<article class="db-card">${dauTheDb(m)}
+    <div class="db-body">${thanTheDb(m, idx, false)}</div></article>`
+}
+
+function veDanhBa() {
+  const ds = dbState.ds
+  const dem = {
+    'tat-ca': ds.length,
+    'da-link': ds.filter(m => m.daLink).length,
+    'thanh-vien': ds.filter(m => m.laThanhVien).length,
+    'full-stats': ds.filter(m => m.moStats).length,
+  }
+  $('danhBaTong').innerHTML = [
+    [dem['thanh-vien'], 'Thành viên (5+ game)'],
+    [dem['da-link'], 'Đã link Riot ID'],
+    [dem['full-stats'], 'Full stats (25+ game)'],
+    [ds.length - dem['thanh-vien'], 'Đang cày vào đội'],
+  ].map(([v, k]) => `<div class="o"><p class="v"><em>${v}</em></p>
+    <p class="k">${k}</p></div>`).join('')
+  document.querySelectorAll('#danhBaLoc .db-chip').forEach(chip => {
+    const nhan = { 'tat-ca': 'Tất cả', 'da-link': 'Đã link',
+      'thanh-vien': 'Thành viên', 'full-stats': 'Full stats' }[chip.dataset.loc]
+    chip.innerHTML = `${nhan} <span class="n">${dem[chip.dataset.loc]}</span>`
+    chip.classList.toggle('on', chip.dataset.loc === dbState.loc)
+  })
+
+  if (!ds.length) {
+    dbState.hienThi = []
+    $('danhBaDem').textContent = ''
+    $('danhBaTrang').innerHTML = ''
+    $('danhBaBox').innerHTML = `<div class="empty">
+      <img src="${ANH_PORO}" alt="" style="width:64px;height:64px;margin:0 auto 14px">
+      <p class="big">Danh bạ đang trống</p>
+      <p>Chưa có ai được ghi vào danh bạ trên trang. Link Riot ID rồi chơi
+         cùng đội đủ <b>5 game</b> là tự có thẻ ở đây, đủ <b>25 game</b> mở full stats.</p></div>`
+    return
+  }
+
+  const tuKhoa = boDauDb(dbState.tim)
+  let loc = ds.filter(m => {
+    if (dbState.loc === 'da-link' && !m.daLink) return false
+    if (dbState.loc === 'thanh-vien' && !m.laThanhVien) return false
+    if (dbState.loc === 'full-stats' && !m.moStats) return false
+    if (!tuKhoa) return true
+    return [m.tenHien, m.name, m.username, m.riot_id]
+      .some(v => boDauDb(v).includes(tuKhoa))
+  })
+  loc = [...loc].sort((a, b) => dbState.sap === 'ten'
+    ? a.tenHien.localeCompare(b.tenHien, 'vi')
+    : dbState.sap === 'tien-do'
+      ? b.games - a.games || ngayXepDb(b) - ngayXepDb(a)
+      : ngayXepDb(b) - ngayXepDb(a) || b.games - a.games
+        || a.tenHien.localeCompare(b.tenHien, 'vi'))
+
+  const tongTrang = Math.max(1, Math.ceil(loc.length / DB_MOI_TRANG))
+  dbState.trang = Math.min(Math.max(1, dbState.trang), tongTrang)
+  const dau = (dbState.trang - 1) * DB_MOI_TRANG
+  dbState.hienThi = loc.slice(dau, dau + DB_MOI_TRANG)
+  $('danhBaDem').innerHTML = loc.length
+    ? `Hiện <b>${dau + 1}–${dau + dbState.hienThi.length}</b> trong <b>${loc.length}</b> người`
+    : ''
+  $('danhBaBox').innerHTML = loc.length
+    ? `<div class="${dbState.kieu === 'grid' ? 'db-grid' : 'db-list'}">${
+        dbState.hienThi.map(theDanhBa).join('')}</div>`
+    : `<div class="empty"><p class="big">Không thấy ai</p>
+       <p>Không có ai khớp tìm kiếm/bộ lọc này. Thử xóa từ khóa hoặc chọn
+          <b>Tất cả</b> xem sao.</p></div>`
+
+  if (tongTrang <= 1) { $('danhBaTrang').innerHTML = ''; return }
+  const trangHien = []
+  for (let i = 1; i <= tongTrang; i++)
+    if (i === 1 || i === tongTrang || Math.abs(i - dbState.trang) <= 2)
+      trangHien.push(i)
+  let nutTrang = `<button type="button" data-trang="${dbState.trang - 1}"${
+    dbState.trang === 1 ? ' disabled' : ''}>← Trước</button>`
+  let truoc = 0
+  for (const i of trangHien) {
+    if (truoc && i - truoc > 1) nutTrang += '<span class="muted">…</span>'
+    nutTrang += `<button type="button" data-trang="${i}"${
+      i === dbState.trang ? ' class="on" aria-current="page"' : ''}>${i}</button>`
+    truoc = i
+  }
+  nutTrang += `<button type="button" data-trang="${dbState.trang + 1}"${
+    dbState.trang === tongTrang ? ' disabled' : ''}>Sau →</button>`
+  $('danhBaTrang').innerHTML = nutTrang
+}
+
+function moHoSoDb(m) {
+  const s = m.stats
+  const oStats = (v, k) => `<div class="o"><p class="v">${v}</p><p class="k">${k}</p></div>`
+  const mucTop = (tieuDe, dsTop, veDong) => Array.isArray(dsTop) && dsTop.length
+    ? `<div class="db-muc"><h4>${tieuDe}</h4>${dsTop.map(veDong).join('')}</div>` : ''
+  const ngayDong = [
+    ['Vào danh bạ', ngayDb(m.joined_date || m.joined_at)],
+    ['Vào server Discord', ngayDb(m.discord_joined_at)],
+    ['Bot ghi hồ sơ từ', ngayDb(m.first_seen_at)],
+  ].filter(([, v]) => v)
+  $('danhBaPanel').innerHTML = `
+    <div style="position:relative">${dauTheDb(m)}
+      <button type="button" class="db-dong" data-dong-ho-so aria-label="Đóng hồ sơ">✕</button>
+    </div>
+    <div class="db-body">${thanTheDb(m, -1, true)}
+      ${ngayDong.length ? `<p class="db-ghi">${ngayDong.map(([k, v]) =>
+        `${k}: <b>${v}</b>`).join(' · ')}</p>` : ''}
+      ${m.is_live ? `<p class="db-ghi">Đang trên cầu${m.live_mode
+        ? ' · ' + escT(m.live_mode) : ''}${m.live_champ
+        ? ' · cầm ' + escT(m.live_champ) : ''}.</p>` : ''}
+      ${s ? `<div class="db-stats">
+          ${oStats(m.games, 'Game đã ghi')}
+          ${oStats(soThat(s.winrate).toFixed(1) + '%', 'Tỉ lệ thắng')}
+          ${oStats(soThat(s.kda).toFixed(2), 'KDA')}
+          ${oStats(`${soThat(s.avg_k).toFixed(1)}/${soThat(s.avg_d).toFixed(1)}/${soThat(s.avg_a).toFixed(1)}`, 'K/D/A trung bình')}
+          ${oStats(soThat(s.avg_cs).toFixed(0), 'CS trung bình')}
+          ${oStats(`${soThat(s.wins)}–${soThat(s.losses)}`, 'Thắng – thua')}
+          ${s.playtime_minutes ? oStats(
+            Math.floor(soThat(s.playtime_minutes) / 60) + ' giờ ' +
+            (soThat(s.playtime_minutes) % 60) + ' phút', 'Thời gian chơi') : ''}
+          ${s.current_streak ? oStats(
+            (s.current_streak.type === 'win' ? 'Thắng ' : 'Thua ') +
+            soThat(s.current_streak.games), 'Chuỗi hiện tại') : ''}
+          ${s.best_damage ? oStats(soThat(s.best_damage).toLocaleString('vi-VN'),
+            'Sát thương kỷ lục' + (s.best_damage_champ ? ' · ' + escT(s.best_damage_champ) : '')) : ''}
+          ${s.best_tank ? oStats(soThat(s.best_tank).toLocaleString('vi-VN'),
+            'Chống chịu kỷ lục' + (s.best_tank_champ ? ' · ' + escT(s.best_tank_champ) : '')) : ''}
+        </div>
+        ${mucTop('Tướng hay cầm', s.top_champs, t => `<div class="dong">
+          ${iconTuongDb(t.name) ? `<img class="lol-icon" src="${iconTuongDb(t.name)}" alt="">` : ''}
+          <span class="nm">${escT(t.name)}</span>
+          <span class="so"><b>${soThat(t.games)}</b> game · thắng ${soThat(t.winrate).toFixed(1)}%</span></div>`)}
+        ${mucTop('Đồ hay lên', s.top_items, t => `<div class="dong">
+          <span class="nm">${escT(t.name)}</span>
+          <span class="so"><b>${soThat(t.games)}</b> lần</span></div>`)}
+        ${mucTop('Lõi hay chọn', s.top_augments, t => `<div class="dong">
+          <span class="nm">${escT(t.name)}</span>
+          <span class="so"><b>${soThat(t.games)}</b> lần · thắng ${soThat(t.winrate).toFixed(1)}%</span></div>`)}`
+      : `<p class="db-ghi">${m.games >= 25
+          ? 'Đủ 25 game rồi, liên kết Riot ID là mở full stats ở đây.'
+          : `Còn <b>${Math.max(0, (m.laThanhVien ? 25 : 5) - m.games)} game</b> nữa ${
+              m.laThanhVien ? 'mở full stats' : 'vào danh bạ'}. Trước mốc 25 chỉ hiện tiến độ, chưa hiện stats.`}</p>`}
+    </div>`
+  $('danhBaModal').hidden = false
+  document.body.style.overflow = 'hidden'
+  const nutDong = $('danhBaPanel').querySelector('[data-dong-ho-so]')
+  if (nutDong) nutDong.focus()
+}
+function dongHoSoDb() {
+  $('danhBaModal').hidden = true
+  document.body.style.overflow = ''
+}
+$('danhBaTim').addEventListener('input', e => {
+  dbState.tim = e.target.value; dbState.trang = 1; veDanhBa()
+})
+$('danhBaLoc').addEventListener('click', e => {
+  const chip = e.target.closest('[data-loc]')
+  if (!chip) return
+  dbState.loc = chip.dataset.loc; dbState.trang = 1; veDanhBa()
+})
+$('danhBaSap').addEventListener('change', e => {
+  dbState.sap = e.target.value; dbState.trang = 1; veDanhBa()
+})
+const datKieuDb = kieu => {
+  dbState.kieu = kieu
+  $('danhBaLuoi').classList.toggle('on', kieu === 'grid')
+  $('danhBaLuoi').setAttribute('aria-pressed', kieu === 'grid')
+  $('danhBaDanhSach').classList.toggle('on', kieu === 'list')
+  $('danhBaDanhSach').setAttribute('aria-pressed', kieu === 'list')
+  veDanhBa()
+}
+$('danhBaLuoi').addEventListener('click', () => datKieuDb('grid'))
+$('danhBaDanhSach').addEventListener('click', () => datKieuDb('list'))
+$('danhBaTrang').addEventListener('click', e => {
+  const nut = e.target.closest('[data-trang]')
+  if (!nut || nut.disabled) return
+  dbState.trang = +nut.dataset.trang
+  veDanhBa()
+  $('danh-ba').scrollIntoView({ behavior: 'smooth' })
+})
+$('danhBaBox').addEventListener('click', e => {
+  const nut = e.target.closest('[data-xem-ho-so]')
+  if (!nut) return
+  const m = dbState.hienThi[+nut.dataset.xemHoSo]
+  if (m) moHoSoDb(m)
+})
+$('danhBaModal').addEventListener('click', e => {
+  if (e.target === $('danhBaModal') || e.target.closest('[data-dong-ho-so]'))
+    dongHoSoDb()
+})
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('danhBaModal').hidden) dongHoSoDb()
+})
+// ảnh Discord/tướng lỗi thì rơi về ảnh dự phòng, hết dự phòng thì bỏ ảnh
+// để nền cầu băng hiện ra, không để icon ảnh vỡ trên thẻ
+document.addEventListener('error', e => {
+  const img = e.target
+  if (!(img instanceof HTMLImageElement)) return
+  if (!img.closest('#danhBaBox, #danhBaPanel')) return
+  const duPhong = img.dataset.duPhong
+  if (duPhong && img.src !== duPhong) {
+    img.removeAttribute('data-du-phong')
+    img.src = duPhong
+  } else if (img.classList.contains('anh')) img.remove()
+  else if (img.classList.contains('db-ava')) {
+    if (img.src === ANH_PORO) img.remove() // chữ cái đầu sau avatar hiện ra
+    else img.src = ANH_PORO
+  }
+}, true)
+
 let duLieuDoiCuoi = null // giữ lại để vẽ lại lịch sử trận khi bảng tên đồ tải xong
 function veDuLieuDoi(data) {
   const totals = data.totals || {}
@@ -735,8 +1240,8 @@ function veDuLieuDoi(data) {
   const live = Array.isArray(data.live_games) ? data.live_games : []
   const recent = Array.isArray(data.recent_matches) ? data.recent_matches : []
 
-  $('statMembers').textContent = soThat(totals.members, members.length)
-  $('statLive').textContent = soThat(totals.live_players, live.length)
+  $('statMembers').textContent = members.length || soThat(totals.members)
+  $('statLive').textContent = live.length || soThat(totals.live_players)
   $('statGames').textContent = soThat(totals.games_tracked,
     progress.reduce((tong, p) => tong + soThat(p.games), 0))
   $('publicUpdated').textContent = data.updated_at
@@ -784,37 +1289,11 @@ function veDuLieuDoi(data) {
     : `<tr><td colspan="6" class="muted" style="text-align:center;padding:26px">
          Chưa có ai mở stats trên trang — đủ 25 game cùng đội và liên kết Riot ID là tự lên bảng.</td></tr>`
 
-  const theThanhVien = m => {
-    const games = soThat(m.games)
-    const phanTram = Math.min(100, Math.max(0, soThat(m.progress_percent,
-      Math.min(games, 25) / 25 * 100)))
-    const moc = m.stats
-      ? `Đã mở full stats · thắng ${soThat(m.stats.winrate).toFixed(1)}% · KDA ${soThat(m.stats.kda).toFixed(2)}`
-      : games >= 25
-        ? 'Đủ 25 game, chờ liên kết Riot ID để hiện stats'
-        : `Còn ${Math.max(0, 25 - games)} game nữa mở full stats`
-    const badges = Array.isArray(m.badges) ? m.badges : []
-    return `<article class="card">
-      <h3>${m.stats ? iconTuong(m.stats.main_champ) : ''} ${esc(m.name || '')}</h3>
-      <p>${m.riot_id ? esc(m.riot_id) + ' · ' : ''}${games} game đã ghi${
-        m.joined_at ? ` · vào đội ${esc(m.joined_at)}` : ''}</p>
-      <div class="progress-track"><div class="progress-fill" style="width:${phanTram}%"></div></div>
-      <p>${Math.min(games, 25)}/25 game · ${moc}</p>
-      ${badges.length ? `<p class="member-meta">${badges.map(b =>
-        `<span class="chip${b.includes('full stats') ? ' gold' : ''}">${esc(b)}</span>`).join('')}</p>` : ''}
-    </article>`
-  }
-  const dangCay = progress.filter(p => !p.is_member)
-  $('danhBaBox').innerHTML = (members.length || dangCay.length)
-    ? `${members.length ? `<div class="grid grid-3">${members.map(theThanhVien).join('')}</div>` : ''}
-       ${dangCay.length ? `<h3 style="margin:28px 0 14px">Đang cày vào đội</h3>
-         <div class="grid grid-3">${dangCay.map(p => `<article class="card">
-           <h3>${esc(p.name || '')}</h3>
-           <p>${soThat(p.games)}/5 game · còn ${Math.max(0, 5 - soThat(p.games))} game nữa vào danh bạ</p>
-           <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, soThat(p.games) / 5 * 100)}%"></div></div>
-         </article>`).join('')}</div>` : ''}`
-    : `<div class="empty"><p class="big">0</p>
-         <p>Chưa có thành viên nào trên trang. Chơi cùng nhau đủ <b>5 game</b> là tự có tên ở đây.</p></div>`
+  // danh bạ lưới thẻ: số tổng tính thật từ chính danh sách trong
+  // public.json (thành viên/đã link/full stats/đang cày), giữ nguyên
+  // tìm kiếm/lọc/sắp xếp/trang khi dữ liệu tự tải lại mỗi phút
+  dbState.ds = chuanHoaDanhBa(data)
+  veDanhBa()
 
   $('tinBox').innerHTML = recent.length
     ? `<div class="match-list">${recent.map(tran => `

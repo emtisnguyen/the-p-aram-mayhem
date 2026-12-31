@@ -98,9 +98,17 @@ qua GitHub API để trang tĩnh đọc. Muốn bật thì set `GITHUB_TOKEN` tr
 Contents: Read and write; cách tạo chi tiết trong README). Chưa có token
 thì bot bỏ qua bước này và `/health` báo chưa bật.
 
-Bản công khai chỉ gồm: tổng số, tiến độ của mọi người đã track, thành
-viên đủ 5 game, stats/lịch sử trận gần nhất của người đủ 25 game đã
+Bản công khai chỉ gồm: tổng số, tiến độ + thẻ danh bạ của mọi người đã
+track (tên hiển thị, @username, avatar/banner/màu nhấn Discord nếu tài
+khoản thật sự có, Riot ID khi đã link, tướng tủ, ngày vào danh bạ/tiến
+độ, trạng thái đang cày 0-4/thành viên 5+/full stats 25+/đang live),
+thành viên đủ 5 game, stats/lịch sử trận gần nhất của người đủ 25 game đã
 link Riot ID, và người đã link đang trong trận (tướng, chế độ, map nếu rõ,
-giờ bắt đầu, đồng đội cùng phòng). Người chưa đủ 25 chỉ hiện tiến độ với
-trận đang chơi, không stats; chưa link thì không hiện live. Puuid,
-Discord ID và token không bao giờ vào file này.
+giờ bắt đầu, đồng đội cùng phòng). Bot ghi lại thông tin Discord công
+khai mỗi khi thấy người đó trong server/lệnh và quét + fetch hồ sơ một
+lượt lúc khởi động (banner/màu nhấn chỉ lấy được qua fetch; restart bot
+là thẻ có ảnh mới), người cũ chưa được thấy lại thì thẻ dùng nền tướng
+tủ/nền cầu băng. Người chưa đủ 25 chỉ hiện tiến độ với trận đang chơi,
+không winrate/KDA; chưa link thì không hiện live; trận custom không ra
+trang công khai. Puuid, Discord ID và token không bao giờ vào file này
+(URL avatar/banner là link CDN công khai của Discord).

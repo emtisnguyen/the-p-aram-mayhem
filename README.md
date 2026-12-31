@@ -16,8 +16,14 @@ Bản chạy thật của nhóm là một web space riêng, repo này để bả
   (tra core build/lõi cho 173 tướng, patch 26.24). Phần **Custom** chạy
   thật: nhập tên vào phòng chờ, ghim người vào Xanh/Đỏ, bấm chia đội bốc
   ngẫu nhiên đủ hai đội. Trang đọc `data/public.json` để hiện số người
-  trong đội/đang giao tranh/game đã ghi, danh bạ + tiến độ, bảng phong độ
-  và lịch sử trận gần nhất; chưa có dữ liệu thì các mục đó để trống. Vào mục Custom là nhạc nền nổi lên: một bài
+  trong đội/đang giao tranh/game đã ghi, bảng phong độ và lịch sử trận
+  gần nhất; chưa có dữ liệu thì các mục đó để trống. **Danh bạ** là lưới
+  thẻ thành viên: banner + avatar Discord (chưa có banner thì nền tướng
+  tủ thật từ Riot), tên, @username, Riot ID, nhãn Đang cày vào đội/
+  Thành viên/Full stats/Đang trên cầu, thanh tiến độ mốc 5 và 25, ngày
+  gia nhập, bấm Xem hồ sơ mở panel chi tiết; có tìm kiếm theo tên/
+  @username/Riot ID, lọc Tất cả/Đã link/Thành viên/Full stats, sắp xếp
+  Mới gia nhập/Tiến độ/Tên, đổi lưới/danh sách và phân trang 12 người. Vào mục Custom là nhạc nền nổi lên: một bài
   full Howling Abyss — Champion Select (bản Updated Client) phát lặp,
   rời mục thì dừng, có dòng tên bài đang phát, thanh chỉnh âm lượng nhớ
   mức đã chỉnh và nút Âm thanh bật/tắt, không hiện trình phát.
@@ -37,7 +43,10 @@ Bản chạy thật của nhóm là một web space riêng, repo này để bả
   trận ARAM/Mayhem mới qua Riot API. Thẻ ảnh cần Pillow (xem
   `requirements.txt`); thiếu Pillow bot tự gửi bản chữ, không chết.
   Sau mỗi lần ghi trận, link hoặc chạm mốc 5/25, bot xuất dữ liệu đã lọc
-  cho trang công khai và đẩy `data/public.json` lên repo qua GitHub API
+  cho trang công khai và đẩy `data/public.json` lên repo qua GitHub API.
+  Bot cũng ghi lại tên hiển thị/@username/avatar/banner/màu nhấn Discord
+  của người đã track mỗi khi thấy họ (khởi động thì quét + fetch một lượt)
+  để thẻ danh bạ có ảnh thật; restart bot là avatar/banner mới hiện ra
   nếu máy chạy bot có `GITHUB_TOKEN`; chưa có token thì bỏ qua, bot vẫn
   chạy bình thường.
   Đủ 5 game bot chào mừng trong kênh, đủ 25 game bot **DM riêng** cho
