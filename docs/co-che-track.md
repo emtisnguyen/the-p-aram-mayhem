@@ -22,9 +22,14 @@ Cách nhóm tính thành viên, đơn giản thôi:
 - **Riot ID**: mỗi người gõ `/link Tên#TAG` một lần, bot tra account-v1
   lấy puuid gắn với tài khoản Discord, rồi vài phút quét match-v5 (khu
   vực asia) một lần để ghi trận ARAM/Mayhem mới: thắng/thua, tướng, KDA,
-  CS, đồ, lõi nếu có, sát thương, chống chịu, đồng đội, mã trận, giờ
-  chơi. Trận chơi trước lúc link chỉ chốt để tránh ghi trùng, không tính
-  vào mốc 5/25.
+  CS, cấp tướng, vàng, đội, đồ/lõi/phép theo mã, sát thương, chống
+  chịu, mũ poro (`challenges.poroExplosions`), cầu tuyết trúng
+  (`challenges.snowballsHit`), snapshot đủ 10 người trong trận (không
+  lưu puuid của ai), đồng đội, mã trận, giờ chơi. Tên lõi tiếng Việt
+  tra từ dữ liệu game bản Việt qua CommunityDragon như trang web,
+  thiếu thì hiện "Lõi #id". Trận chơi trước lúc link chỉ chốt để tránh
+  ghi trùng, không tính vào mốc 5/25. Hồ sơ cũ chưa có các trường mới
+  vẫn đọc được; chỗ nào thiếu dữ liệu bot ghi rõ chưa có, không coi là 0.
 - **Khóa Riot API**: để ở `RIOT_API_KEY` trong `.env` trên máy chạy bot,
   tuyệt đối không ghi vào repo. Chưa có khóa thì bot vẫn chạy, `/link`
   với quét tự động tắt, `/health` báo chưa có khóa. Khóa dev hết hạn sau
@@ -41,8 +46,14 @@ restart không mất link, không ghi trùng trận.
 Bot tra spectator-v5 ở khu vực vn2 mỗi 90 giây (`RIOT_LIVE_POLL_SECONDS`
 trong `.env`, 60-120 giây) cho mọi người đã link Riot ID. Ai đang trong
 trận ARAM (queue 450) hoặc ARAM Mayhem (queue 2400) thì hiện ở `/ingame`,
-`/radar` và phần Đang giao tranh trên trang chủ: người chơi, tướng, chế
-độ, thời gian đã chơi, đồng đội cùng phòng. Hết trận Riot trả 404, bot tự
+thẻ `/radar` (số phòng, chế độ, mã trận VN, đồng hồ trận hoặc "Đang xác
+minh" khi spectator chưa chốt giờ bắt đầu, người đã link kèm tướng; chọn
+trận để chụp snapshot hai đội 5v5) và phần Đang giao tranh trên trang
+chủ. Thấy trận mới của người đã link mà `DISCORD_CHANNEL_ID` đã cấu hình
+thì bot báo một lần vào kênh đó kèm snapshot, chống trùng theo mã trận
+và nhớ qua restart (lưu cùng `profiles.json`); chưa cấu hình kênh thì
+chỉ `/radar` hiện, `/health` báo rõ. Cấp tài khoản trong snapshot chỉ
+hiện nếu spectator thật sự trả trường đó. Hết trận Riot trả 404, bot tự
 xóa khỏi danh sách live và đẩy lại dữ liệu trang. Chưa đủ 25 game vẫn hiện
 đang chơi theo đúng phần này, nhưng không lộ stats nào (spectator cũng
 không trả KDA). Tên map chỉ hiện khi xác định chắc chắn từ mã map Riot

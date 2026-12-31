@@ -21,14 +21,21 @@ Bản chạy thật của nhóm là một web space riêng, repo này để bả
   full Howling Abyss — Champion Select (bản Updated Client) phát lặp,
   rời mục thì dừng, có dòng tên bài đang phát, thanh chỉnh âm lượng nhớ
   mức đã chỉnh và nút Âm thanh bật/tắt, không hiện trình phát.
-- `bot/discord_bot.py` — bot Discord với bộ lệnh slash hiện công khai
-  trong kênh (xem được hồ sơ của nhau): hồ sơ/phong độ (`/profile`,
-  `/card`, `/stats`, `/streak`, `/today`, `/records`), tra theo tướng/
-  lõi/đồng đội (`/champion`, `/augments`, `/duo`, `/compare`), lịch sử
-  đấu (`/history` lật trang chọn trận, `/detail` theo mã trận), trận
-  đang chơi (`/ingame`, `/radar`), cả đội (`/leaderboard`, `/top`,
-  `/danhba`), hệ thống (`/health`, `/tien-do`, `/ping`, `/help`) và
-  `/link` gắn Riot ID để bot tự track trận ARAM/Mayhem mới qua Riot API.
+- `bot/discord_bot.py` + `bot/the_anh.py` — bot Discord với bộ lệnh slash
+  hiện công khai trong kênh (xem được hồ sơ của nhau): hồ sơ/phong độ
+  (`/profile`, `/card`, `/stats`, `/streak`, `/today`, `/records`), tra
+  theo tướng/lõi/đồng đội (`/champion`, `/augments`, `/duo`), thẻ ảnh
+  đối đầu theo cửa sổ 20/50/100 trận (`/compare`), lịch sử đấu
+  (`/history` 5 trận/trang, Trước/Làm mới/Tiếp, chọn trận xem thẻ),
+  thẻ báo cáo sau trận kèm menu Phân tích trận đấu (`/detail`: tổng
+  quan, MVP & ACE, sát thương gây ra/gánh chịu, vàng, so sánh hai đội,
+  lõi nâng cấp, thẻ riêng từng người), trận đang chơi (`/ingame`,
+  `/radar` thẻ phòng live chọn trận chụp snapshot hai đội 5v5), thẻ
+  xếp hạng top 5 chọn bảng phong độ/chỉ số/sát thương và cửa sổ trận
+  (`/leaderboard`), cả đội (`/top`, `/danhba`), hệ thống (`/health`,
+  `/tien-do`, `/ping`, `/help`) và `/link` gắn Riot ID để bot tự track
+  trận ARAM/Mayhem mới qua Riot API. Thẻ ảnh cần Pillow (xem
+  `requirements.txt`); thiếu Pillow bot tự gửi bản chữ, không chết.
   Sau mỗi lần ghi trận, link hoặc chạm mốc 5/25, bot xuất dữ liệu đã lọc
   cho trang công khai và đẩy `data/public.json` lên repo qua GitHub API
   nếu máy chạy bot có `GITHUB_TOKEN`; chưa có token thì bỏ qua, bot vẫn
@@ -93,7 +100,7 @@ Cần Python 3.10+. Cài thư viện rồi nhập token qua biến môi trườn
 mỗi lần mở terminal mới phải set lại, token không nằm trong repo:
 
 ```bash
-pip install "discord.py>=2.3"
+pip install -r requirements.txt
 ```
 
 Windows (PowerShell):
@@ -171,10 +178,23 @@ viên đủ 5 game, tiến độ của mọi người, stats/lịch sử của n
 độ, map nếu rõ, giờ bắt đầu, đồng đội cùng phòng — không stats) —
 không có puuid, Discord ID hay token nào trong đó.
 
-`DISCORD_CHANNEL_ID` là kênh nhận thông báo thành viên mới (mốc 5 game),
-lấy bằng cách bật Developer Mode trong Discord rồi chuột phải vào kênh →
-Copy Channel ID. Không set thì bot nhắn ngay kênh đang gõ lệnh. Mốc
-25 game không dùng kênh này, luôn DM riêng.
+`DISCORD_CHANNEL_ID` là kênh nhận thông báo thành viên mới (mốc 5 game)
+và thông báo trận live mới: bot thấy trận mới của người đã link là báo
+một lần "Đã track game đấu VN2_... lúc HH:MM (GMT+7)" kèm snapshot hai
+đội vào kênh này, chống trùng theo mã trận kể cả khi bot restart giữa
+trận. Lấy ID bằng cách bật Developer Mode trong Discord rồi chuột phải
+vào kênh → Copy Channel ID. Chưa set thì bot không báo trận mới vào
+kênh (chỉ hiện ở `/radar`, `/health` báo rõ), còn chào thành viên mới
+thì nhắn ngay kênh đang gõ lệnh. Mốc 25 game không dùng kênh này, luôn
+DM riêng.
+
+Chạy trên Wispbyte (gói free hiện tại): repo có sẵn `requirements.txt`
+ở gốc và trong `bot/` (discord.py + Pillow). Nếu panel Wispbyte có mục
+cài packages/requirements thì trỏ vào file đó; nếu startup command tự
+chạy `pip install` thì thêm `Pillow` vào cùng chỗ với discord.py, ví dụ
+`pip install "discord.py>=2.3" "Pillow>=10.0"`. Cài xong khởi động lại
+bot và gõ `/health` kiểm tra dòng "Thẻ ảnh" đã bật chưa. Chưa cài được
+Pillow thì bot vẫn chạy bình thường, các lệnh thẻ gửi bản chữ thay ảnh.
 
 Bot online thì gõ `/help` trong server là thấy hết lệnh. Mọi lệnh xem
 thông tin/lịch sử/stats đều hiện công khai trong kênh (không ephemeral),
@@ -193,18 +213,35 @@ mình. Chỉ `/link` trả riêng cho người gõ lệnh:
   tính trên tối đa 100 trận gần nhất.
 - `/augments [thành viên]` — lõi thường chọn kèm tỉ lệ thắng theo lõi.
 - `/duo [thành viên]` — đồng đội hay chơi cùng kèm tỉ lệ thắng chung.
-- `/compare <người 1> [người 2]` — so sánh hai người chơi, bỏ trống
+- `/compare <người 1> [người 2] [cửa sổ]` — thẻ ảnh đối đầu hai người
+  theo 20/50/100 trận gần nhất của mỗi người (số trận thực tế, tỉ lệ
+  thắng, KDA, thanh so sánh sát thương/chống chịu/vàng/hạ gục/hỗ trợ/
+  CS/mũ poro/cầu tuyết trúng), đổi cửa sổ ở menu dưới thẻ. Bỏ trống
   người thứ hai là so với chính mình.
-- `/history [thành viên]` — lịch sử đấu, bấm lật trang và chọn một
-  trận trong menu để xem báo cáo.
-- `/detail [thành viên] [mã trận]` — báo cáo sau trận của mình hoặc của
-  thành viên được tag; bỏ trống mã trận là trận mới nhất của người đó,
-  chỉ kèm mã trận thì tra theo mã như trước.
+- `/history [thành viên]` — lịch sử đấu 5 trận/trang, nút
+  Trước/Làm mới/Tiếp (Làm mới đọc dữ liệu mới nhất của hồ sơ), chọn một
+  trận trong menu để xem thẻ báo cáo.
+- `/detail [thành viên] [mã trận]` — thẻ báo cáo sau trận (splash tướng
+  thật, đội thắng/thua, K/D/A, cấp, CS, sát thương/chống chịu/vàng kèm
+  % tổng đội, lõi tiếng Việt kèm icon, trang bị icon thật) và menu
+  Phân tích trận đấu: Tổng quan, MVP & ACE, Sát thương gây ra, Sát
+  thương gánh chịu, Vàng kiếm được, So sánh hai đội, Lõi nâng cấp, thẻ
+  riêng từng người trong trận. Bỏ trống mã trận là trận mới nhất, chỉ
+  kèm mã trận thì tra theo mã. Trận track trước khi bot lưu snapshot
+  đủ 10 người thì phần đội/MVP ghi rõ chưa có dữ liệu.
 - `/ingame [thành viên]` — trận đang chơi của một người (tướng, chế độ,
   map nếu xác định được, đã chơi bao lâu, đồng đội cùng phòng).
-- `/radar` — mọi phòng ARAM/Mayhem đang chạy có thành viên đội.
-- `/leaderboard [số người] [tiêu chí]` — bảng xếp hạng theo số game,
-  winrate hoặc KDA.
+- `/radar` — thẻ ảnh danh sách phòng ARAM/Mayhem đang chạy có người của
+  đội (số phòng, chế độ, mã trận, đồng hồ trận hoặc "Đang xác minh",
+  người đã link kèm tướng), menu chọn trận chụp snapshot hai đội 5v5
+  (splash tướng thật, Riot ID, tướng, phép bổ trợ, đánh dấu người đội
+  mình, mã trận VN, đồng hồ trận; cấp tài khoản chỉ hiện nếu spectator
+  thật sự trả), nút Trước/Tiếp lật trang phòng.
+- `/leaderboard [bảng] [cửa sổ]` — thẻ xếp hạng top 5, lật trang, menu
+  chọn bảng (Phong độ: tỉ lệ thắng/KDA; Chỉ số: tổng hạ gục, vua lên
+  bảng, hỗ trợ, CS, vàng, mũ poro, cầu tuyết trúng; Sát thương: kỷ lục
+  gây sát thương, kỷ lục chống chịu, tổng sát thương, tổng chống chịu)
+  và cửa sổ 20/50/100 trận gần nhất của từng người.
 - `/top` — bảng xếp hạng theo số game đã track.
 - `/danhba` — danh sách thành viên kèm tiến độ.
 - `/tien-do [thành viên]` — còn thiếu mấy game tới mốc 5/25.
@@ -225,8 +262,15 @@ thương/mã trận — chưa có thì bot báo chưa có chứ không bịa. L�
 
 Hồ sơ, link Riot ID với mã trận đã ghi lưu ở `bot/data/profiles.json`
 trên máy chạy bot (đã gitignore, không lên repo), khởi động lại không
-mất. Test phần Riot API và xuất dữ liệu công khai bằng dữ liệu giả:
-`python -m unittest bot/test_riot_track.py bot/test_public_export.py bot/test_live_games.py`.
+mất. Trận mới track lưu thêm vàng, cấp tướng, đội, snapshot đủ 10
+người, mũ poro (`challenges.poroExplosions`) và cầu tuyết trúng
+(`challenges.snowballsHit`) nếu Riot trả; tên lõi tiếng Việt lấy từ dữ
+liệu game bản Việt qua CommunityDragon như trang web, thiếu thì hiện
+"Lõi #id". Hồ sơ cũ vẫn đọc được, phần chưa có ghi rõ chưa có dữ liệu.
+Test bằng dữ liệu giả:
+`python -m unittest discover -s bot -p "test_*.py"`.
+Tạo ảnh mẫu các thẻ bằng dữ liệu giả để xem bố cục:
+`python bot/mau_the_anh.py` (xuất vào thư mục `mau-the-anh/`).
 
 ## Ghi chú
 

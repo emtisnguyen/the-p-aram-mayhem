@@ -17,6 +17,19 @@ riêng; repo này giữ bản tĩnh, code bot với tài liệu.
   vào đội, huy hiệu; đủ 25 game mới hiện winrate, KDA, K/D/A trung bình,
   CS trung bình, tướng tủ, đồ hay lên, tổng thời gian chơi, mấy trận
   gần nhất kèm đồ/phép/lõi.
+- Thẻ ảnh Discord (nền cầu băng teal/vàng riêng của đội, cần Pillow,
+  thiếu thì bot gửi bản chữ): `/compare` đối đầu hai người theo cửa sổ
+  20/50/100 trận gần nhất; `/leaderboard` top 5 lật trang, chọn bảng
+  phong độ/chỉ số/sát thương và cửa sổ trận; `/history` 5 trận/trang
+  với Trước/Làm mới/Tiếp và menu chọn trận; `/detail` thẻ post-game
+  (splash/icon tướng thật, đội thắng/thua, K/D/A, cấp, CS, sát
+  thương/chống chịu/vàng kèm % tổng đội, lõi tiếng Việt kèm icon,
+  trang bị icon thật) + menu Phân tích trận đấu gồm Tổng quan,
+  MVP & ACE, Sát thương gây ra, Sát thương gánh chịu, Vàng kiếm được,
+  So sánh hai đội, Lõi nâng cấp và thẻ riêng từng người (10 người);
+  `/radar` thẻ phòng live, chọn trận chụp snapshot hai đội 5v5, lật
+  trang Trước/Tiếp. Trận cũ chưa có snapshot 10 người thì phần phân
+  tích ghi rõ chưa có dữ liệu.
 - Nhạc Custom: một bài full Howling Abyss — Champion Select (bản Updated
   Client) phát lặp bằng trình phát ẩn khi vào mục Custom, rời mục dừng,
   có tên bài đang phát + thanh chỉnh âm lượng nhớ mức đã chỉnh + nút Âm
@@ -43,12 +56,17 @@ Mấy cái này chưa có thật nên track tự động đầu-cuối chưa tes
   đẩy lên qua GitHub API khi máy chạy bot có `GITHUB_TOKEN`. Chỉ người
   đủ 25 game đã link Riot ID mới có stats/lịch sử trong file; người đã
   link đang trong trận thì có tên ở phần live kể cả chưa đủ 25 game.
-- `bot/discord_bot.py`: bot discord.py, `/profile` trả embed hồ sơ, mốc
-  5 game chào trong kênh, mốc 25 game DM riêng, `/link` gắn Riot ID để
-  tự quét trận, tra spectator-v5 (vn2) mỗi 90 giây cho `/ingame`/`/radar`
-  với phần Đang giao tranh, `!track` để admin track tay test mốc. Token đọc từ
+- `bot/discord_bot.py` + `bot/the_anh.py`: bot discord.py, `/profile`
+  trả embed hồ sơ, mốc 5 game chào trong kênh, mốc 25 game DM riêng,
+  `/link` gắn Riot ID để tự quét trận, tra spectator-v5 (vn2) mỗi 90
+  giây cho `/ingame`/`/radar` với phần Đang giao tranh, thấy trận live
+  mới của người đã link mà `DISCORD_CHANNEL_ID` đã cấu hình thì báo một
+  lần kèm snapshot vào kênh đó (chống trùng theo mã trận, nhớ qua
+  restart), `!track` để admin track tay test mốc. Token đọc từ
   `DISCORD_TOKEN`, hồ sơ lưu ở `bot/data/profiles.json` nên khởi động
-  lại không mất.
+  lại không mất. `requirements.txt` (gốc repo và `bot/`) gồm discord.py
+  + Pillow cho thẻ ảnh; `bot/mau_the_anh.py` tạo ảnh mẫu bằng dữ liệu
+  giả để kiểm tra bố cục.
 
 ## Chưa làm
 

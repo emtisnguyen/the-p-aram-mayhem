@@ -27,7 +27,19 @@
 # Riot mở lúc nào là track được lúc đó, gặp 403 thì bỏ qua trận đó.
 # Hồ sơ + link + mã trận đã ghi lưu ở bot/data/profiles.json (đã gitignore),
 # khởi động lại không mất, cũng không ghi trùng trận cũ.
-# Chạy: pip install "discord.py>=2.3" rồi set DISCORD_TOKEN, python bot/discord_bot.py
+# /compare, /leaderboard, /detail, /radar trả thẻ ảnh (bot/the_anh.py,
+# cần Pillow — xem requirements.txt ở gốc repo) kèm menu chọn cửa sổ
+# 20/50/100 trận, chọn bảng xếp hạng, phân tích trận, chọn phòng live.
+# Thiếu Pillow hoặc tải ảnh tướng/đồ không được thì bot gửi embed chữ
+# thay thế, không chết. Trận mới track lưu snapshot đủ 10 người (vàng,
+# cấp, đội, trang bị/lõi theo mã, mũ poro, cầu tuyết) để phân tích;
+# trận cũ thiếu snapshot thì thẻ ghi rõ phần chưa có dữ liệu.
+# Thấy trận live mới của người đã link mà DISCORD_CHANNEL_ID đã cấu hình
+# thì bot báo một lần vào kênh đó kèm snapshot hai đội, chống trùng theo
+# mã trận và nhớ qua restart (lưu cùng profiles.json); chưa cấu hình
+# kênh thì chỉ /radar hiện, /health báo rõ.
+# Chạy: pip install -r requirements.txt rồi set DISCORD_TOKEN,
+# python bot/discord_bot.py
 # Không set biến môi trường thì bot tự đọc file .env ở thư mục gốc hoặc thư mục bot/
 # (DISCORD_TOKEN=..., DISCORD_CHANNEL_ID=..., RIOT_API_KEY=...).
 # File .env đã có trong .gitignore, token/khóa tuyệt đối không ghi vào code/repo.
@@ -43,6 +55,7 @@
 
 import asyncio
 import base64
+import io
 import json
 import os
 import time
@@ -56,6 +69,11 @@ import aiohttp  # discord.py kéo theo sẵn, dùng luôn cho Riot API
 import discord
 from discord import app_commands
 from discord.ext import commands, tasks
+
+try:
+    import the_anh  # thẻ ảnh + tính cửa sổ trận, cùng thư mục bot/
+except ImportError:  # chạy kiểu module từ gốc repo
+    from bot import the_anh
 
 
 def doc_env():
@@ -120,7 +138,7 @@ TZ_VN = timezone(timedelta(hours=7))  # giờ Việt Nam, /today tính theo gi�
 # không set thì bot báo chưa cấu hình chứ không tự đoán mùa
 MUA_HIEN_TAI = os.environ.get("ARAM_SEASON", "").strip()
 
-DDRAGON = "14.24.1"  # version Data Dragon để lấy icon tướng
+DDRAGON = "16.24.1"  # version Data Dragon lấy icon tướng/đồ, khớp trang web
 
 
 def champ_icon(champ):
@@ -254,6 +272,12 @@ def _profile_from_dict(data):
     return p
 
 
+# mã trận live đã báo vào kênh thông báo, lưu cùng profiles.json để
+# restart giữa trận không báo lại. File cũ chưa có trường này vẫn đọc
+# bình thường (mặc định rỗng).
+announced_live_games = []
+
+
 def save_profiles(path=None):
     path = Path(path) if path else DATA_FILE
     try:
@@ -261,6 +285,7 @@ def save_profiles(path=None):
         tam = path.with_suffix(".json.tmp")
         tam.write_text(json.dumps(
             {"version": 1,
+             "announced_live_games": announced_live_games[-200:],
              "profiles": [_profile_to_dict(p) for p in sorted_profiles()]},
             ensure_ascii=False), encoding="utf-8")
         tam.replace(path)  # ghi file tạm rồi đổi tên, tắt ngang không hỏng file
@@ -274,6 +299,8 @@ def load_profiles(path=None):
         return 0
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
+        announced_live_games[:] = [
+            str(x) for x in data.get("announced_live_games") or []][-200:]
         for muc in data.get("profiles", []):
             p = _profile_from_dict(muc)
             profiles[_key(p.name, p.discord_id)] = p
@@ -314,7 +341,10 @@ def get_profile(name, discord_id=None):
 def add_game(name, won, k=0, d=0, a=0, champ="", cs=0, minutes=0,
              items=None, spells=None, augments=None,
              discord_id=None, riot_id="", match_id="", played_at=None,
-             teammates=None, damage=0, tank=0, queue_id=0, mode=""):
+             teammates=None, damage=0, tank=0, queue_id=0, mode="",
+             gold=None, level=None, team_id=None, poro=None, snowball=None,
+             participants=None, item_ids=None, augment_ids=None,
+             spell_ids=None):
     # played_at: datetime lúc chơi, bỏ trống thì lấy giờ track (GMT+7),
     # /today dựa vào mốc này. damage/tank = sát thương gây ra/chống chịu.
     """Track thêm 1 game. Trả (profile, mốc vừa chạm hoặc None)."""
@@ -372,6 +402,16 @@ def add_game(name, won, k=0, d=0, a=0, champ="", cs=0, minutes=0,
         "damage": damage, "tank": tank,
         "teammates": list(teammates or []),
         "played_at": luc_choi.astimezone(TZ_VN).isoformat(),
+        # trường mở rộng cho thẻ ảnh/phân tích: trận cũ không có mấy
+        # trường này, chỗ đọc phải hiểu thiếu = chưa có dữ liệu.
+        # gold/level/team_id/poro/snowball để None khi Riot không trả,
+        # participants là snapshot đủ 10 người (không chứa puuid).
+        "gold": gold, "level": level, "team_id": team_id,
+        "poro": poro, "snowball": snowball,
+        "item_ids": list(item_ids or []),
+        "augment_ids": list(augment_ids or []),
+        "spell_ids": list(spell_ids or []),
+        "participants": list(participants or []),
     }] + p.recent)[:200]
 
     moc = None
@@ -407,6 +447,53 @@ _item_names_loaded = False
 # lần rồi giữ trong RAM. Tải không được thì hiện tạm "Tướng #201".
 champion_names = {}
 _champion_names_loaded = False
+
+# tên lõi tiếng Việt từ dữ liệu game bản Việt qua CommunityDragon, cùng
+# nguồn trang web đang dùng (cherry-augments.json, trường nameTRA).
+# Tải một lần, giữ trong RAM, lỗi thì thử lại ở vòng sau; lõi nào nguồn
+# chưa có tên thì hiện "Lõi #id" chứ không tự dịch/bịa tên.
+AUGMENT_SOURCE = ("https://raw.communitydragon.org/16.24/plugins/"
+                  "rcp-be-lol-game-data/global/vi_vn/v1/cherry-augments.json")
+augment_names = {}
+augment_icon_urls = {}  # mã lõi -> URL icon thật từ dữ liệu game
+_augment_names_loaded = False
+
+
+async def ensure_augment_names():
+    """Tải bảng mã lõi -> tên tiếng Việt một lần (cache trong RAM)."""
+    global _augment_names_loaded
+    if _augment_names_loaded:
+        return augment_names
+    try:
+        async with aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=15)) as session:
+            async with session.get(AUGMENT_SOURCE) as r:
+                if r.status != 200:
+                    raise RuntimeError(f"CommunityDragon trả {r.status}")
+                data = await r.json(content_type=None)
+        for muc in data if isinstance(data, list) else []:
+            ma, ten = muc.get("id"), str(muc.get("nameTRA") or "").strip()
+            if isinstance(ma, int) and ten:
+                augment_names[ma] = ten
+            duong_icon = str(muc.get("augmentSmallIconPath") or "")
+            if isinstance(ma, int) and duong_icon.startswith(
+                    "/lol-game-data/assets/"):
+                # /lol-game-data/assets/ASSETS/UX/... -> file thật trên
+                # CommunityDragon (đường dẫn viết thường)
+                augment_icon_urls[ma] = (
+                    "https://raw.communitydragon.org/16.24/plugins/"
+                    "rcp-be-lol-game-data/global/default/assets/"
+                    + duong_icon[len("/lol-game-data/assets/"):].lower()
+                    .removeprefix("assets/"))
+        _augment_names_loaded = bool(augment_names)
+    except Exception as loi:  # mạng lỗi thì vòng sau thử lại, tạm hiện mã lõi
+        print(f"Tải tên lõi từ CommunityDragon không được: {loi}")
+    return augment_names
+
+
+def _augment_label(augment_id):
+    return augment_names.get(augment_id) or f"Lõi #{augment_id}"
+
 
 # phép bổ trợ ít khi đổi mã, ghi thẳng cho đỡ tải thêm file
 SPELL_NAMES = {
@@ -551,12 +638,76 @@ def _champion_label(champion_id):
     return champion_names.get(champion_id) or f"Tướng #{champion_id}"
 
 
+def _participant_snapshot(x):
+    """Snapshot một người trong trận match-v5, đủ số cho phân tích.
+
+    Chỉ giữ tên Riot ID/tướng/chỉ số, tuyệt đối không giữ puuid.
+    Mũ poro/poro nổ lấy từ challenges.poroExplosions, cầu tuyết trúng
+    từ challenges.snowballsHit — hai trường thật Riot trả trong
+    participant.challenges. Trận nào Riot không trả challenges (hoặc
+    thiếu trường) thì để None = chưa có dữ liệu, không coi là 0.
+    """
+    def ten_nguoi(y):
+        ten = y.get("riotIdGameName") or y.get("summonerName") or ""
+        tag = y.get("riotIdTagline") or ""
+        return f"{ten}#{tag}" if ten and tag else ten
+
+    challenges = x.get("challenges")
+    challenges = challenges if isinstance(challenges, dict) else {}
+
+    def challenge(khoa):
+        v = challenges.get(khoa)
+        return v if isinstance(v, (int, float)) else None
+
+    item_ids = [x[f"item{i}"] for i in range(7) if x.get(f"item{i}")]
+    augment_ids = [x[f"playerAugment{i}"] for i in range(1, 7)
+                   if x.get(f"playerAugment{i}")]
+    spell_ids = [x.get(f"summoner{i}Id") for i in (1, 2)
+                 if x.get(f"summoner{i}Id")]
+    return {
+        "name": ten_nguoi(x),
+        "champ": x.get("championName") or "",
+        "champion_id": x.get("championId") or 0,
+        "team_id": x.get("teamId") or 0,
+        "won": bool(x.get("win")),
+        "k": x.get("kills") or 0, "d": x.get("deaths") or 0,
+        "a": x.get("assists") or 0,
+        "cs": (x.get("totalMinionsKilled") or 0)
+              + (x.get("neutralMinionsKilled") or 0),
+        "level": x.get("champLevel"),
+        "gold": x.get("goldEarned"),
+        "damage": x.get("totalDamageDealtToChampions") or 0,
+        "tank": x.get("totalDamageTaken") or 0,
+        "damage_mitigated": x.get("damageSelfMitigated"),
+        "heal_teammates": x.get("totalHealsOnTeammates"),
+        "shield_teammates": x.get("totalDamageShieldedOnTeammates"),
+        "cc_seconds": x.get("timeCCingOthers"),
+        "vision": x.get("visionScore"),
+        "poro": challenge("poroExplosions"),
+        "snowball": challenge("snowballsHit"),
+        "penta": x.get("pentaKills") or 0,
+        "quadra": x.get("quadraKills") or 0,
+        "triple": x.get("tripleKills") or 0,
+        "double": x.get("doubleKills") or 0,
+        "largest_spree": x.get("largestKillingSpree") or 0,
+        "first_blood": bool(x.get("firstBloodKill")),
+        "item_ids": item_ids,
+        "items": [_item_label(i) for i in item_ids],
+        "augment_ids": augment_ids,
+        "augments": [f"Lõi #{i}" for i in augment_ids],
+        "spell_ids": spell_ids,
+        "spells": [SPELL_NAMES.get(i, f"Phép #{i}") for i in spell_ids],
+    }
+
+
 def parse_match(match, puuid):
     """Bóc 1 trận match-v5 thành dict đưa thẳng vào add_game.
 
     Không phải ARAM/Mayhem, hoặc người này không có trong trận, trả None.
-    Lõi Mayhem Riot không trả tên qua API công khai nên ghi mã lõi,
-    có nguồn tên lõi sau này thì tra ở đây.
+    Ngoài số của chính người đó còn kèm snapshot đủ 10 người để thẻ
+    báo cáo/phân tích hiện hai đội, MVP/ACE, % tổng đội. Lõi ghi mã
+    "Lõi #id" trong danh sách cũ cho trang web tra icon, tên tiếng Việt
+    tra lúc hiện thẻ từ augment_ids.
     """
     info = (match or {}).get("info") or {}
     queue_id = info.get("queueId") or 0
@@ -568,21 +719,12 @@ def parse_match(match, puuid):
     if toi is None:
         return None
 
-    def ten_nguoi(x):
-        ten = x.get("riotIdGameName") or x.get("summonerName") or ""
-        tag = x.get("riotIdTagline") or ""
-        return f"{ten}#{tag}" if ten and tag else ten
-
-    dong_doi = [ten_nguoi(x) for x in nguoi
-                if x.get("teamId") == toi.get("teamId")
-                and x.get("puuid") != puuid and ten_nguoi(x)]
-    do = [_item_label(toi[f"item{i}"]) for i in range(7)
-          if toi.get(f"item{i}")]
-    loi = [f"Lõi #{toi[f'playerAugment{i}']}" for i in range(1, 7)
-           if toi.get(f"playerAugment{i}")]
-    phep = [SPELL_NAMES.get(toi.get(f"summoner{i}Id"),
-                            f"Phép #{toi.get(f'summoner{i}Id')}")
-            for i in (1, 2) if toi.get(f"summoner{i}Id")]
+    snapshot = [_participant_snapshot(x) for x in nguoi]
+    cua_toi = next((x for x, goc in zip(snapshot, nguoi)
+                    if goc.get("puuid") == puuid), {})
+    dong_doi = [x["name"] for x, goc in zip(snapshot, nguoi)
+                if x["team_id"] == cua_toi.get("team_id")
+                and goc.get("puuid") != puuid and x["name"]]
     bat_dau = info.get("gameStartTimestamp") or info.get("gameCreation") or 0
     gio_choi = (datetime.fromtimestamp(bat_dau / 1000, tz=timezone.utc)
                 if bat_dau else None)
@@ -592,14 +734,21 @@ def parse_match(match, puuid):
     return {
         "won": bool(toi.get("win")),
         "champ": toi.get("championName") or "",
-        "k": toi.get("kills") or 0, "d": toi.get("deaths") or 0,
-        "a": toi.get("assists") or 0,
-        "cs": (toi.get("totalMinionsKilled") or 0)
-              + (toi.get("neutralMinionsKilled") or 0),
+        "k": cua_toi.get("k", 0), "d": cua_toi.get("d", 0),
+        "a": cua_toi.get("a", 0),
+        "cs": cua_toi.get("cs", 0),
         "minutes": round(thoi_luong / 60),
-        "items": do, "spells": phep, "augments": loi,
-        "damage": toi.get("totalDamageDealtToChampions") or 0,
-        "tank": toi.get("totalDamageTaken") or 0,
+        "items": cua_toi.get("items", []), "spells": cua_toi.get("spells", []),
+        "augments": cua_toi.get("augments", []),
+        "damage": cua_toi.get("damage", 0),
+        "tank": cua_toi.get("tank", 0),
+        "gold": cua_toi.get("gold"), "level": cua_toi.get("level"),
+        "team_id": cua_toi.get("team_id"),
+        "poro": cua_toi.get("poro"), "snowball": cua_toi.get("snowball"),
+        "item_ids": cua_toi.get("item_ids", []),
+        "augment_ids": cua_toi.get("augment_ids", []),
+        "spell_ids": cua_toi.get("spell_ids", []),
+        "participants": snapshot,
         "teammates": dong_doi,
         "match_id": (match.get("metadata") or {}).get("matchId") or "",
         "played_at": gio_choi, "queue_id": queue_id, "mode": mode,
@@ -824,6 +973,28 @@ def parse_live_game(payload, p, now=None):
     champion_id = toi.get("championId") or 0
     queue_id = payload.get("gameQueueConfigId") or 0
     map_id = payload.get("mapId") or 0
+    # snapshot hai đội cho thẻ /radar: Riot ID, tướng, đội, phép bổ trợ.
+    # Spectator-v5 thường không trả cấp tài khoản; chỉ ghi level khi
+    # payload thật sự có trường đó, không thì None và thẻ không hiện.
+    participants = []
+    for x in payload.get("participants") or []:
+        cid = x.get("championId") or 0
+        spell_ids = [x.get(f"spell{i}Id") for i in (1, 2)
+                     if x.get(f"spell{i}Id")]
+        level = x.get("summonerLevel")
+        if not isinstance(level, int):
+            level = x.get("accountLevel")
+        participants.append({
+            "riot_id": str(x.get("riotId") or x.get("summonerName") or ""),
+            "champ": _champion_label(cid) if cid else "",
+            "champion_id": cid,
+            "team_id": x.get("teamId") or 0,
+            "spell_ids": spell_ids,
+            "spells": [SPELL_NAMES.get(i, f"Phép #{i}") for i in spell_ids],
+            "level": level if isinstance(level, int) else None,
+            "linked_name": "",
+        })
+    game_id = str(payload.get("gameId") or "")
     return {
         "name": p.name,
         "riot_id": p.riot_id,
@@ -833,12 +1004,18 @@ def parse_live_game(payload, p, now=None):
         "queue_id": queue_id,
         "map": _map_name(map_id),
         "map_id": map_id,
-        "game_id": str(payload.get("gameId") or ""),
+        "game_id": game_id,
+        # mã trận kiểu match-v5 của máy chủ VN, vd VN2_123456789
+        "game_code": f"{RIOT_PLATFORM.upper()}_{game_id}" if game_id else "",
         "team_id": toi.get("teamId") or 0,
         "started_at": bat_dau.astimezone(TZ_VN).isoformat(),
+        # gameStartTime = 0 nghĩa là trận còn đang tải, đồng hồ chưa
+        # chắc chắn nên thẻ ghi "Đang xác minh" thay vì đoán phút
+        "started_verified": bool(bat_dau_ms),
         "minutes": max(0, int((now - bat_dau).total_seconds()) // 60),
         "teammates": [],
         "roommates": [],
+        "participants": participants,
     }
 
 
@@ -873,7 +1050,7 @@ def _live_signature(snaps):
         for s in snaps.values())
 
 
-async def poll_live_once(client=None, now=None):
+async def poll_live_once(client=None, now=None, notify_live_fn=None):
     """Tra spectator-v5 một vòng cho mọi người đã link.
 
     Ai đang trong trận ARAM/Mayhem thì ghi vào live_games, ai không còn
@@ -959,13 +1136,126 @@ async def poll_live_once(client=None, now=None):
             if s["team_id"] == snap["team_id"])
         snap["roommates"] = sorted(s["name"] for s in cung_phong)
 
+    # đánh dấu người của đội mình trong snapshot hai đội theo Riot ID
+    # đã link (không lưu puuid của bất kỳ ai vào snapshot)
+    theo_riot_id = {p.riot_id.lower(): p.name for p in da_link if p.riot_id}
+    for snap in moi.values():
+        for nguoi in snap.get("participants") or []:
+            nguoi["linked_name"] = theo_riot_id.get(
+                str(nguoi.get("riot_id") or "").lower(), "")
+
     doi = _live_signature(moi) != _live_signature(live_games)
     live_games.clear()
     live_games.update(moi)
     live_state["last_poll"] = now
     if doi:
         schedule_public_export("live")
+    await _announce_new_live_rooms(now, notify_live_fn)
     return len(live_games)
+
+
+def _live_clock_text(snap, now=None):
+    """Đồng hồ trận dạng mm:ss, chưa chắc giờ bắt đầu thì Đang xác minh."""
+    if not snap.get("started_verified", True):
+        return "Đang xác minh"
+    started = snap.get("started_at") or ""
+    try:
+        bat_dau = datetime.fromisoformat(started)
+    except ValueError:
+        return "Đang xác minh"
+    now = now or datetime.now(TZ_VN)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=TZ_VN)
+    if bat_dau.tzinfo is None:
+        bat_dau = bat_dau.replace(tzinfo=TZ_VN)
+    giay = max(0, int((now - bat_dau).total_seconds()))
+    gio, du = divmod(giay, 3600)
+    phut, giay = divmod(du, 60)
+    return f"{gio}:{phut:02d}:{giay:02d}" if gio else f"{phut}:{giay:02d}"
+
+
+def _live_rooms(now=None):
+    """Gom snapshot live theo phòng (mã trận) cho /radar + thông báo.
+
+    Mỗi phòng: game_id/game_code/mode/map/clock, linked = người của đội
+    đã link trong phòng kèm tướng, participants = snapshot hai đội.
+    """
+    phong = {}
+    for snap in live_games.values():
+        khoa = snap.get("game_id") or snap.get("name") or ""
+        room = phong.setdefault(khoa, {
+            "game_id": snap.get("game_id") or "",
+            "game_code": snap.get("game_code")
+                         or snap.get("game_id") or "",
+            "mode": snap.get("mode") or "ARAM",
+            "queue_id": snap.get("queue_id") or 0,
+            "map": snap.get("map") or "",
+            "clock": _live_clock_text(snap, now),
+            "started_at": snap.get("started_at") or "",
+            "linked": [], "participants": [],
+        })
+        if snap.get("name") and not any(
+                x["name"] == snap["name"] for x in room["linked"]):
+            room["linked"].append({"name": snap["name"],
+                                   "champ": snap.get("champ") or "",
+                                   "riot_id": snap.get("riot_id") or ""})
+        if len(snap.get("participants") or []) > len(room["participants"]):
+            room["participants"] = snap["participants"]
+    return sorted(phong.values(),
+                  key=lambda r: (r["started_at"], r["game_code"]))
+
+
+async def _announce_new_live_rooms(now=None, notify_live_fn=None):
+    """Báo một lần khi thấy trận live mới của người đã link.
+
+    Chỉ báo khi DISCORD_CHANNEL_ID đã cấu hình; chưa cấu hình thì im
+    lặng (chỉ /radar hiện, /health báo rõ) và không đánh dấu đã báo.
+    Đã báo phòng nào thì ghi mã trận vào announced_live_games, lưu
+    cùng profiles.json nên restart giữa trận không báo lại. Gửi lỗi
+    thì chưa đánh dấu, vòng quét sau thử lại. Trả số phòng đã báo.
+    """
+    if not CHANNEL_ID:
+        return 0
+    now = now or datetime.now(TZ_VN)
+    da_bao = 0
+    for room in _live_rooms(now):
+        game_id = room["game_id"]
+        if not game_id or game_id in announced_live_games:
+            continue
+        gui = notify_live_fn or _send_live_announcement
+        try:
+            xong = await gui(room, now)
+        except Exception as loi:
+            print(f"Báo trận live {room['game_code']} không được: {loi}")
+            continue
+        if xong:
+            announced_live_games.append(game_id)
+            del announced_live_games[:-200]
+            save_profiles()
+            da_bao += 1
+    return da_bao
+
+
+async def _send_live_announcement(room, now=None):
+    """Gửi thông báo trận mới + snapshot vào kênh đã cấu hình."""
+    channel = bot.get_channel(CHANNEL_ID) if CHANNEL_ID else None
+    if not isinstance(channel, discord.abc.Messageable):
+        return False
+    now = now or datetime.now(TZ_VN)
+    nguoi = ", ".join(
+        f"{x['name']} ({x['champ']})" if x.get("champ") else x["name"]
+        for x in room.get("linked") or [])
+    text = (f"Đã track game đấu **{room['game_code']}** lúc "
+            f"{now.astimezone(TZ_VN).strftime('%H:%M')} (GMT+7)"
+            + (f" · {nguoi}" if nguoi else ""))
+    png = await _live_snapshot_png(room)
+    if png:
+        await channel.send(text, file=_card_file(png, "snapshot-live.png"),
+                           view=LiveSnapshotView(room["game_id"]))
+    else:
+        await channel.send(text, embed=_live_snapshot_embed(room),
+                           view=LiveSnapshotView(room["game_id"]))
+    return True
 
 
 def _recent_lines(p):
@@ -1225,6 +1515,12 @@ def _public_recent_matches(limit=20):
                 "augments": list(r.get("augments") or []),
                 "damage": r.get("damage") or 0,
                 "tank": r.get("tank") or 0,
+                "gold": r.get("gold"),
+                "level": r.get("level"),
+                "poro": r.get("poro"),
+                "snowball": r.get("snowball"),
+                "item_ids": list(r.get("item_ids") or []),
+                "augment_ids": list(r.get("augment_ids") or []),
             })
     matches = sorted(
         grouped.values(),
@@ -1775,7 +2071,9 @@ def augments_embed(p, name=None):
     lines = []
     for aug, so_lan in p.augment_counts.most_common(10):
         thang = p.augment_wins.get(aug, 0)
-        lines.append(f"**{aug}** — chọn {so_lan} lần · "
+        ma = aug[5:] if aug.startswith("Lõi #") else ""
+        ten_loi = _augment_label(int(ma)) if ma.isdigit() else aug
+        lines.append(f"**{ten_loi}** — chọn {so_lan} lần · "
                      f"thắng {thang}/{so_lan} ({thang / so_lan * 100:.0f}%)")
     e = discord.Embed(title=f"🧬 Lõi thường chọn — {p.name}",
                       description="\n".join(lines),
@@ -1941,34 +2239,69 @@ def find_match(match_id):
     return None
 
 
-def detail_embed(p, r):
+def detail_embed(p, r, focus=None):
+    """Báo cáo sau trận bản chữ (dự phòng khi thiếu thẻ ảnh).
+
+    focus là một người trong snapshot để xem thẻ riêng của người đó;
+    bỏ trống thì xem chủ hồ sơ. Trường trận cũ chưa lưu ghi rõ chưa
+    có dữ liệu thay vì hiện số 0 bịa.
+    """
+    x = focus or {}
+    ten = x.get("name") or p.name
+    champ = x.get("champ") or r.get("champ") or ""
+    won = x.get("won") if x.get("won") is not None else r.get("won")
     e = discord.Embed(
-        title=f"🧾 Báo cáo sau trận — {p.name}",
-        description=("🟢 Thắng" if r["won"] else "🔴 Thua")
-                    + (f" · {r['champ']}" if r["champ"] else ""),
-        colour=discord.Colour.green() if r["won"] else discord.Colour.red())
+        title=f"🧾 Báo cáo sau trận — {ten}",
+        description=("🟢 Thắng" if won else "🔴 Thua")
+                    + (f" · {champ}" if champ else ""),
+        colour=discord.Colour.green() if won else discord.Colour.red())
     if r.get("match_id"):
         e.add_field(name="Mã trận", value=f"`{r['match_id']}`")
     if r.get("queue_id") == QUEUE_MAYHEM or r.get("mode") == "KIWI":
         e.add_field(name="Chế độ", value="ARAM Mayhem")
     elif r.get("queue_id") == QUEUE_ARAM or r.get("mode") == "ARAM":
         e.add_field(name="Chế độ", value="ARAM")
-    e.add_field(name="K/D/A", value=f"{r['k']}/{r['d']}/{r['a']}")
-    e.add_field(name="CS", value=str(r["cs"]) if r["cs"] else "—")
+    def lay(khoa, mac_dinh=None):
+        return x.get(khoa) if x.get(khoa) is not None else r.get(khoa, mac_dinh)
+
+    e.add_field(name="K/D/A",
+                value=f"{lay('k', 0)}/{lay('d', 0)}/{lay('a', 0)}")
+    e.add_field(name="CS", value=the_anh.fmt_so(lay("cs")))
+    if lay("level") is not None:
+        e.add_field(name="Cấp tướng", value=str(lay("level")))
     if r.get("minutes"):
         e.add_field(name="Thời lượng", value=f"{r['minutes']} phút")
-    if r.get("damage"):
-        e.add_field(name="Sát thương gây ra",
-                    value=f"{r['damage']:,}".replace(",", "."))
-    if r.get("tank"):
-        e.add_field(name="Sát thương chống chịu",
-                    value=f"{r['tank']:,}".replace(",", "."))
-    if r["items"]:
-        e.add_field(name="Đồ đã lên", inline=False, value=", ".join(r["items"]))
-    if r["spells"]:
-        e.add_field(name="Phép bổ trợ", inline=False, value=", ".join(r["spells"]))
-    if r["augments"]:
-        e.add_field(name="Lõi đã chọn", inline=False, value=", ".join(r["augments"]))
+    analysis = the_anh.analyze_match(r)
+    tong_doi = {}
+    if analysis:
+        tong_doi = analysis["totals"].get(
+            (x.get("team_id") if x else r.get("team_id")) or 0, {})
+    for khoa, nhan in (("damage", "Sát thương gây ra"),
+                       ("tank", "Sát thương chống chịu"),
+                       ("gold", "Vàng kiếm được")):
+        v = lay(khoa)
+        pct = the_anh.pct_team(v, tong_doi.get(khoa)) if tong_doi else None
+        e.add_field(name=nhan, value=the_anh.fmt_so(v)
+                    + (f" ({pct:.1f}% tổng đội)" if pct is not None else ""))
+    e.add_field(name="Mũ poro / poro nổ", value=the_anh.fmt_so(lay("poro")))
+    e.add_field(name="Cầu tuyết trúng",
+                value=the_anh.fmt_so(lay("snowball")))
+    items = x.get("items") or r.get("items") or []
+    if items:
+        e.add_field(name="Đồ đã lên", inline=False, value=", ".join(items))
+    spells = x.get("spells") or r.get("spells") or []
+    if spells:
+        e.add_field(name="Phép bổ trợ", inline=False, value=", ".join(spells))
+    augment_ids = x.get("augment_ids") or r.get("augment_ids") or []
+    augments = [_augment_label(a) for a in augment_ids] \
+        or list(x.get("augments") or r.get("augments") or [])
+    if augments:
+        e.add_field(name="Lõi đã chọn", inline=False,
+                    value=", ".join(augments))
+    if not the_anh.participants_of(r):
+        e.add_field(name="Snapshot hai đội", inline=False,
+                    value="Trận cũ chưa lưu snapshot 10 người nên phần "
+                          "đội hình/MVP/ACE/% tổng đội chưa có dữ liệu.")
     if r.get("teammates"):
         e.add_field(name="Đồng đội", inline=False, value=", ".join(r["teammates"]))
     if r.get("played_at"):
@@ -1977,8 +2310,8 @@ def detail_embed(p, r):
             e.add_field(name="Thời gian", value=luc.strftime("%H:%M %d/%m/%Y (GMT+7)"))
         except ValueError:
             pass
-    if r["champ"]:
-        e.set_thumbnail(url=champ_icon(r["champ"]))
+    if champ:
+        e.set_thumbnail(url=champ_icon(_champ_slug(champ)))
     return e
 
 
@@ -2185,6 +2518,17 @@ def health_embed(latency_seconds):
     e.add_field(name="Trận live đang thấy", value=live_text)
     e.add_field(name="Trang công khai", value=public_export_health_text(),
                 inline=False)
+    e.add_field(name="Thẻ ảnh", value=(
+        "Đã bật (Pillow), /compare /leaderboard /detail /radar gửi thẻ ảnh"
+        if the_anh.HAS_PIL else
+        "Chưa có Pillow trên máy chạy bot nên các lệnh thẻ đang gửi bản "
+        "chữ; cài theo requirements.txt ở gốc repo rồi khởi động lại"))
+    e.add_field(name="Thông báo trận live mới", value=(
+        "Đã cấu hình DISCORD_CHANNEL_ID, thấy trận mới của người đã link "
+        "là bot báo một lần kèm snapshot vào kênh đó"
+        if CHANNEL_ID else
+        "Chưa cấu hình DISCORD_CHANNEL_ID nên bot không báo trận mới vào "
+        "kênh, chỉ hiện ở /radar; set biến này trong .env để bật"))
     e.set_footer(text="Hồ sơ lưu ở bot/data/profiles.json trên máy chạy bot")
     return e
 
@@ -2206,14 +2550,18 @@ def help_embed():
         "`/champion` thống kê một tướng (tối đa 100 trận gần nhất)\n"
         "`/augments` lõi thường chọn + tỉ lệ thắng\n"
         "`/duo` đồng đội hay chơi cùng + tỉ lệ thắng chung\n"
-        "`/compare` so sánh hai người chơi (bỏ trống người thứ hai là so với mình)"))
+        "`/compare` thẻ đối đầu hai người theo 20/50/100 trận gần nhất "
+        "(bỏ trống người thứ hai là so với mình)"))
     e.add_field(name="Lịch sử & trận đấu", inline=False, value=(
-        "`/history` lịch sử đấu, lật trang và chọn trận xem báo cáo\n"
-        "`/detail` báo cáo sau trận, tag thành viên và/hoặc kèm mã trận "
-        "(bỏ trống mã là trận mới nhất của người đó)\n"
-        "`/ingame` trận đang chơi · `/radar` phòng đang chơi"))
+        "`/history` lịch sử đấu 5 trận/trang, Trước/Làm mới/Tiếp, "
+        "chọn trận xem thẻ báo cáo\n"
+        "`/detail` thẻ báo cáo sau trận + menu Phân tích trận đấu "
+        "(MVP & ACE, sát thương, vàng, hai đội, lõi, thẻ từng người)\n"
+        "`/ingame` trận đang chơi · `/radar` thẻ phòng live, chọn trận "
+        "chụp snapshot hai đội"))
     e.add_field(name="Cả đội & hệ thống", inline=False, value=(
-        "`/leaderboard` bảng xếp hạng (game/winrate/KDA) · `/top` xếp theo số game\n"
+        "`/leaderboard` thẻ xếp hạng top 5, chọn bảng phong độ/chỉ số/"
+        "sát thương và cửa sổ 20/50/100 trận · `/top` xếp theo số game\n"
         "`/danhba` danh sách thành viên · `/health` tình trạng kết nối/mùa\n"
         "`/ping` kiểm tra bot · `/help` bảng lệnh này"))
     e.set_footer(text=f"Cơ chế: đủ {MOC_THANH_VIEN} game vào danh bạ, bot chào trong kênh · "
@@ -2228,6 +2576,668 @@ def ping_text(latency_seconds):
     if latency_seconds != latency_seconds:  # nan
         return "🏓 Pong! Bot còn sống, đang nối lại nên chưa đo được độ trễ."
     return f"🏓 Pong! Bot còn sống, độ trễ {round(latency_seconds * 1000)} ms."
+
+
+# ---------------------------------------------------------- thẻ ảnh
+# Ảnh tướng/đồ lấy thật từ Data Dragon của Riot, icon lõi từ cùng nguồn
+# trang web đang dùng (mayhemmeta). Tải lỗi/thiếu Pillow thì hàm dựng
+# thẻ trả None và lệnh gửi embed chữ thay thế, bot không chết.
+
+_image_cache = {}
+
+
+def _champ_slug(champ):
+    slug = "".join(c for c in str(champ or "") if c.isalnum())
+    return slug
+
+
+def champ_splash_url(champ):
+    return ("https://ddragon.leagueoflegends.com/cdn/img/champion/"
+            f"splash/{_champ_slug(champ)}_0.jpg")
+
+
+def item_icon_url(item_id):
+    return (f"https://ddragon.leagueoflegends.com/cdn/{DDRAGON}"
+            f"/img/item/{int(item_id)}.png")
+
+
+def augment_icon_url(augment_id):
+    """Icon lõi thật: ưu tiên file game qua CommunityDragon (đã tải
+    bảng lõi), chưa có thì nguồn icon trang web đang dùng."""
+    return (augment_icon_urls.get(int(augment_id))
+            or f"https://mayhemmeta.com/icons/augments/{int(augment_id)}.png")
+
+
+async def _fetch_image(url):
+    """Tải một ảnh thật về PIL Image, cache trong RAM, lỗi trả None."""
+    if not the_anh.HAS_PIL or not url:
+        return None
+    if url in _image_cache:
+        return _image_cache[url]
+    anh = None
+    try:
+        async with aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=10)) as session:
+            async with session.get(url, headers={
+                    "User-Agent": "Mozilla/5.0 (The P-ARAM Mayhem bot)"}
+                    ) as resp:
+                if resp.status == 200:
+                    data = await resp.read()
+                    anh = the_anh.Image.open(io.BytesIO(data))
+                    anh.load()
+    except Exception:
+        anh = None
+    if len(_image_cache) > 300:
+        _image_cache.clear()
+    _image_cache[url] = anh
+    return anh
+
+
+async def _champ_icons(champs):
+    icons = {}
+    for champ in dict.fromkeys(c for c in champs if c):
+        icons[champ] = await _fetch_image(champ_icon(_champ_slug(champ)))
+    return icons
+
+
+def _card_file(png, filename):
+    return discord.File(io.BytesIO(png), filename=filename)
+
+
+def _window_options(current):
+    return [discord.SelectOption(
+        label=f"{w} trận gần nhất", value=str(w), default=(w == current))
+        for w in the_anh.WINDOWS]
+
+
+# --- /compare: thẻ đối đầu theo cửa sổ 20/50/100 ---
+def _compare_side(p, name, window):
+    return {"name": p.name if p else name,
+            "riot_id": p.riot_id if p else "",
+            "champ": p.main_champ if p else "",
+            "agg": the_anh.aggregate_window(p.recent if p else [], window)}
+
+
+async def _compare_png(p1, p2, name1, name2, window):
+    if not the_anh.HAS_PIL:
+        return None
+    trai = _compare_side(p1, name1, window)
+    phai = _compare_side(p2, name2, window)
+    icons = await _champ_icons([trai["champ"], phai["champ"]])
+    try:
+        return the_anh.render_compare(trai, phai, window, icons)
+    except Exception as loi:
+        print(f"Vẽ thẻ đối đầu không được: {loi}")
+        return None
+
+
+def compare_window_embed(p1, p2, name1, name2, window):
+    """Bản chữ của thẻ đối đầu, dùng khi thiếu Pillow/ảnh."""
+    e = discord.Embed(title=f"⚖️ Đối đầu {window} trận gần nhất",
+                      colour=discord.Colour.blurple())
+    for p, name in ((p1, name1), (p2, name2)):
+        agg = the_anh.aggregate_window(p.recent if p else [], window)
+        wr = f"{agg['winrate']:.1f}%" if agg["winrate"] is not None else "—"
+        kda = f"{agg['kda']:.2f}" if agg["kda"] is not None else "—"
+        e.add_field(name=p.name if p else name, inline=False, value=(
+            f"{agg['games']} trận thực tế · thắng {agg['wins']}–{agg['losses']}"
+            f" · tỉ lệ thắng {wr} · KDA {kda}\n"
+            f"Sát thương {the_anh.fmt_so(agg['damage'])} · chống chịu "
+            f"{the_anh.fmt_so(agg['tank'])} · vàng {the_anh.fmt_so(agg['gold'])}"
+            f" · hạ gục {the_anh.fmt_so(agg['k'])} · hỗ trợ "
+            f"{the_anh.fmt_so(agg['a'])} · CS {the_anh.fmt_so(agg['cs'])}\n"
+            f"Mũ poro/poro nổ {the_anh.fmt_so(agg['poro'])} · cầu tuyết trúng "
+            f"{the_anh.fmt_so(agg['snowball'])}"))
+    e.set_footer(text="Trường Riot chưa trả thì ghi chưa có dữ liệu")
+    return e
+
+
+# --- /leaderboard: top 5, chọn bảng + cửa sổ, lật trang ---
+LEADERBOARD_PER_PAGE = 5
+
+
+def _leaderboard_people():
+    return [{"name": p.name, "recent": p.recent, "champ": p.main_champ}
+            for p in sorted_profiles() if p.stats_visible]
+
+
+def _leaderboard_page(board, window, page):
+    rows, missing = the_anh.leaderboard_rows(
+        _leaderboard_people(), board, window)
+    total_pages = max(1, (len(rows) + LEADERBOARD_PER_PAGE - 1)
+                      // LEADERBOARD_PER_PAGE)
+    page = max(0, min(page, total_pages - 1))
+    dau = page * LEADERBOARD_PER_PAGE
+    return rows[dau:dau + LEADERBOARD_PER_PAGE], missing, page, total_pages
+
+
+async def _leaderboard_png(board, window, page):
+    rows, missing, page, total_pages = _leaderboard_page(board, window, page)
+    if not the_anh.HAS_PIL:
+        return None, page, total_pages
+    icons = await _champ_icons([r["champ"] for r in rows])
+    try:
+        png = the_anh.render_leaderboard(rows, board, window, page,
+                                         total_pages, missing, icons)
+    except Exception as loi:
+        print(f"Vẽ thẻ xếp hạng không được: {loi}")
+        png = None
+    return png, page, total_pages
+
+
+def leaderboard_window_embed(board, window, page):
+    rows, missing, page, total_pages = _leaderboard_page(board, window, page)
+    nhan = the_anh.BOARD_LABELS.get(board, "Bảng xếp hạng")
+    if not rows:
+        return _chua_co(f"🏆 {nhan}",
+                        f"Chưa ai mở stats có dữ liệu cho bảng này trong "
+                        f"{window} trận gần nhất. Bot không tự chế số.")
+    medals = ["🥇", "🥈", "🥉"]
+    lines = [f"{medals[r['rank'] - 1] if r['rank'] <= 3 else str(r['rank']) + '.'} "
+             f"**{r['name']}** — {r['value_text']} · {r['sub']}"
+             for r in rows]
+    e = discord.Embed(title=f"🏆 {nhan}", description="\n".join(lines),
+                      colour=discord.Colour.gold())
+    ghi = (f"Tính trên {window} trận gần nhất của từng người · "
+           f"trang {page + 1}/{total_pages} · chỉ người đủ {MOC_STATS} "
+           "game + liên kết Riot ID")
+    if missing:
+        ghi += f" · {missing} người chưa có dữ liệu cho bảng/cửa sổ này"
+    e.set_footer(text=ghi)
+    return e
+
+
+# --- /detail: thẻ post-game + menu phân tích ---
+def _record_mode_label(r):
+    return _mode_label(r.get("queue_id") or 0, r.get("mode") or "") or "ARAM"
+
+
+def _focus_participant(p, record):
+    """Dòng snapshot của chủ hồ sơ trong trận, None nếu không tìm thấy."""
+    ds = the_anh.participants_of(record)
+    if not ds:
+        return None
+    if p and p.riot_id:
+        for x in ds:
+            if str(x.get("name") or "").lower() == p.riot_id.lower():
+                return x
+    if p:
+        for x in ds:
+            if str(x.get("name") or "").lower() == p.name.lower():
+                return x
+    return None
+
+
+async def _detail_png(p, record, section="overview", focus=None):
+    if not the_anh.HAS_PIL:
+        return None
+    await ensure_augment_names()
+    rec = dict(record)
+    rec["mode_label"] = _record_mode_label(record)
+    analysis = the_anh.analyze_match(rec)
+    nguoi = focus or _focus_participant(p, rec)
+    champs = [x.get("champ") for x in the_anh.participants_of(rec)]
+    if nguoi:
+        champs.append(nguoi.get("champ"))
+    champs.append(rec.get("champ"))
+    icons = await _champ_icons(champs)
+    splash_champ = (nguoi or {}).get("champ") or rec.get("champ") or ""
+    splash = await _fetch_image(champ_splash_url(splash_champ)) \
+        if splash_champ else None
+    item_ids = list((nguoi or {}).get("item_ids")
+                    or rec.get("item_ids") or [])
+    augment_ids = list((nguoi or {}).get("augment_ids")
+                       or rec.get("augment_ids") or [])
+    # mục Lõi nâng cấp cần icon lõi của cả 10 người
+    if section == "augments" and analysis:
+        augment_ids = [a for x in analysis["participants"]
+                       for a in x.get("augment_ids") or []]
+    images = {
+        "icons": icons, "splash": splash,
+        "items": {i: await _fetch_image(item_icon_url(i))
+                  for i in dict.fromkeys(item_ids)},
+        "augments": {a: await _fetch_image(augment_icon_url(a))
+                     for a in dict.fromkeys(augment_ids)},
+    }
+    try:
+        return the_anh.render_detail(rec, section, nguoi, images,
+                                     augment_names,
+                                     p.name if p else "")
+    except Exception as loi:
+        print(f"Vẽ thẻ báo cáo trận không được: {loi}")
+        return None
+
+
+def _detail_fallback_embed(p, record, section="overview", focus=None):
+    """Bản chữ khi thiếu Pillow: tổng quan dùng detail_embed, các mục
+    phân tích tóm tắt bằng chữ, thiếu snapshot thì báo rõ chưa có."""
+    if section == "overview" or section.startswith("player:"):
+        return detail_embed(p, record, focus)
+    analysis = the_anh.analyze_match(record)
+    nhan = the_anh.SECTION_LABELS.get(section, "Phân tích trận đấu")
+    if analysis is None:
+        return _chua_co(f"🧾 {nhan}",
+                        "Trận này được track trước khi bot lưu snapshot đủ "
+                        "10 người nên phần này chưa có dữ liệu. Trận mới "
+                        "track từ nay sẽ có đủ.")
+    e = discord.Embed(title=f"🧾 {nhan} — {p.name if p else ''}",
+                      colour=discord.Colour.teal())
+    if section == "mvp":
+        for ten, x in (("MVP (đội thắng)", analysis["mvp"]),
+                       ("ACE (đội thua)", analysis["ace"])):
+            if x:
+                e.add_field(name=ten, inline=False, value=(
+                    f"**{x.get('name')}** · {x.get('champ')} · "
+                    f"{x.get('k')}/{x.get('d')}/{x.get('a')} · "
+                    f"điểm {x['score']:.2f} (KDA "
+                    f"{x['score_detail']['kda']:.2f} + % sát thương đội/10 "
+                    f"+ % chống chịu đội/10)"))
+    elif section in ("damage", "tank", "gold"):
+        ds = sorted(analysis["participants"],
+                    key=lambda x: -(x.get(section) or 0))
+        e.description = "\n".join(
+            f"**{x.get('name')}** ({x.get('champ')}) — "
+            f"{the_anh.fmt_so(x.get(section))}" for x in ds)
+    elif section == "teams":
+        for tid, ds_doi in sorted(
+                analysis["teams"].items(),
+                key=lambda kv: kv[0] != analysis["winning_team"]):
+            tong = analysis["totals"].get(tid, {})
+            e.add_field(
+                name="Đội thắng" if tid == analysis["winning_team"]
+                     else "Đội thua", inline=False,
+                value=(f"Hạ gục {tong.get('k', 0)} · nằm xuống "
+                       f"{tong.get('d', 0)} · hỗ trợ {tong.get('a', 0)} · "
+                       f"sát thương {the_anh.fmt_so(tong.get('damage'))} · "
+                       f"chống chịu {the_anh.fmt_so(tong.get('tank'))} · "
+                       f"vàng {the_anh.fmt_so(tong.get('gold'))} · "
+                       f"CS {the_anh.fmt_so(tong.get('cs'))}"))
+    elif section == "augments":
+        lines = []
+        for x in analysis["participants"]:
+            ten_loi = [_augment_label(a)
+                       for a in x.get("augment_ids") or []] \
+                or list(x.get("augments") or [])
+            lines.append(f"**{x.get('name')}** ({x.get('champ')}): "
+                         + (" · ".join(ten_loi)
+                            if ten_loi else "chưa có dữ liệu lõi"))
+        e.description = "\n".join(lines)
+    return e
+
+
+# --- /radar: thẻ phòng live + snapshot hai đội ---
+RADAR_PER_PAGE = 4
+
+
+def _radar_page(page, now=None):
+    rooms = _live_rooms(now)
+    total_pages = max(1, (len(rooms) + RADAR_PER_PAGE - 1)
+                      // RADAR_PER_PAGE)
+    page = max(0, min(page, total_pages - 1))
+    dau = page * RADAR_PER_PAGE
+    return rooms, rooms[dau:dau + RADAR_PER_PAGE], page, total_pages
+
+
+async def _radar_png(page):
+    rooms, trang, page, total_pages = _radar_page(page)
+    if not the_anh.HAS_PIL:
+        return None, page, total_pages
+    try:
+        png = the_anh.render_radar(trang, page, total_pages,
+                                   total_rooms=len(rooms))
+    except Exception as loi:
+        print(f"Vẽ thẻ radar không được: {loi}")
+        png = None
+    return png, page, total_pages
+
+
+def _room_by_game_id(game_id, now=None):
+    for room in _live_rooms(now):
+        if room["game_id"] == str(game_id):
+            return room
+    return None
+
+
+async def _live_snapshot_png(room):
+    if not the_anh.HAS_PIL:
+        return None
+    champs = [x.get("champ") for x in room.get("participants") or []]
+    icons = await _champ_icons(champs)
+    splash = {}
+    for champ in dict.fromkeys(c for c in champs if c):
+        splash[champ] = await _fetch_image(champ_splash_url(champ))
+    try:
+        return the_anh.render_live_snapshot(
+            room, {"icons": icons, "splash": splash})
+    except Exception as loi:
+        print(f"Vẽ snapshot live không được: {loi}")
+        return None
+
+
+def _live_snapshot_embed(room):
+    """Bản chữ của snapshot hai đội khi thiếu Pillow/ảnh."""
+    e = discord.Embed(
+        title=f"🎮 Snapshot trận đấu · {room.get('game_code') or ''}",
+        description=(f"{room.get('mode') or 'ARAM'} · "
+                     f"{room.get('map') or 'Chưa rõ cầu nào trong ba map ARAM'}"
+                     f" · đồng hồ trận {room.get('clock') or 'Đang xác minh'}"),
+        colour=discord.Colour.green())
+    teams = {}
+    for x in room.get("participants") or []:
+        teams.setdefault(x.get("team_id") or 0, []).append(x)
+    if not teams:
+        e.add_field(name="Hai đội", inline=False,
+                    value="Spectator chưa trả danh sách người chơi.")
+    for i, tid in enumerate(sorted(teams)):
+        lines = []
+        for x in teams[tid]:
+            dong = f"**{x.get('riot_id') or 'Chưa rõ Riot ID'}**"
+            if x.get("linked_name"):
+                dong += " ★ đội mình"
+            dong += f" · {x.get('champ') or 'Chưa rõ tướng'}"
+            if x.get("level") is not None:
+                dong += f" · cấp tài khoản {x['level']}"
+            if x.get("spells"):
+                dong += " · " + " / ".join(x["spells"])
+            lines.append(dong)
+        e.add_field(name=f"Đội {'Xanh' if i == 0 else 'Đỏ'}",
+                    inline=False, value="\n".join(lines))
+    e.set_footer(text="★ người của đội mình đã liên kết · dữ liệu spectator-v5")
+    return e
+
+
+# --- các view: menu + nút, đều hiện công khai trong kênh ---
+class CompareView(discord.ui.View):
+    """Chọn cửa sổ 20/50/100 trận cho thẻ đối đầu."""
+
+    def __init__(self, p1, p2, name1, name2, window=20):
+        super().__init__(timeout=600)
+        self.p1, self.p2 = p1, p2
+        self.name1, self.name2 = name1, name2
+        self.window = window
+        self._refresh()
+
+    def _refresh(self):
+        self.clear_items()
+        select = discord.ui.Select(placeholder="Chọn cửa sổ trận…",
+                                   options=_window_options(self.window))
+        select.callback = self._chon_cua_so
+        self.add_item(select)
+        lam_moi = discord.ui.Button(label="Làm mới")
+        lam_moi.callback = self._lam_moi
+        self.add_item(lam_moi)
+
+    async def _ve_lai(self, interaction):
+        await interaction.response.defer()
+        png = await _compare_png(self.p1, self.p2, self.name1, self.name2,
+                                 self.window)
+        self._refresh()
+        if png:
+            await interaction.edit_original_response(
+                attachments=[_card_file(png, "doi-dau.png")], embed=None,
+                view=self)
+        else:
+            await interaction.edit_original_response(
+                attachments=[], view=self,
+                embed=compare_window_embed(self.p1, self.p2, self.name1,
+                                           self.name2, self.window))
+
+    async def _chon_cua_so(self, interaction):
+        self.window = int(interaction.data["values"][0])
+        await self._ve_lai(interaction)
+
+    async def _lam_moi(self, interaction):
+        await self._ve_lai(interaction)
+
+
+class LeaderboardView(discord.ui.View):
+    """Chọn bảng, chọn cửa sổ, lật trang top 5."""
+
+    def __init__(self, board="winrate", window=20, page=0):
+        super().__init__(timeout=600)
+        self.board, self.window, self.page = board, window, page
+        self.total_pages = 1
+        self._refresh()
+
+    def _refresh(self):
+        self.clear_items()
+        chon_bang = discord.ui.Select(
+            placeholder="Chọn bảng xếp hạng…",
+            options=[discord.SelectOption(label=nhan, value=ma,
+                                          default=(ma == self.board))
+                      for ma, nhan in the_anh.LEADERBOARDS])
+        chon_bang.callback = self._chon_bang
+        self.add_item(chon_bang)
+        chon_cua_so = discord.ui.Select(
+            placeholder="Chọn cửa sổ trận…",
+            options=_window_options(self.window))
+        chon_cua_so.callback = self._chon_cua_so
+        self.add_item(chon_cua_so)
+        truoc = discord.ui.Button(label="◀ Trước", disabled=self.page <= 0)
+        truoc.callback = self._truoc
+        self.add_item(truoc)
+        lam_moi = discord.ui.Button(label="Làm mới")
+        lam_moi.callback = self._lam_moi
+        self.add_item(lam_moi)
+        sau = discord.ui.Button(
+            label="Tiếp ▶", disabled=self.page >= self.total_pages - 1)
+        sau.callback = self._sau
+        self.add_item(sau)
+
+    async def _ve_lai(self, interaction):
+        await interaction.response.defer()
+        png, self.page, self.total_pages = await _leaderboard_png(
+            self.board, self.window, self.page)
+        self._refresh()
+        if png:
+            await interaction.edit_original_response(
+                attachments=[_card_file(png, "xep-hang.png")], embed=None,
+                view=self)
+        else:
+            await interaction.edit_original_response(
+                attachments=[], view=self,
+                embed=leaderboard_window_embed(self.board, self.window,
+                                               self.page))
+
+    async def _chon_bang(self, interaction):
+        self.board = interaction.data["values"][0]
+        self.page = 0
+        await self._ve_lai(interaction)
+
+    async def _chon_cua_so(self, interaction):
+        self.window = int(interaction.data["values"][0])
+        self.page = 0
+        await self._ve_lai(interaction)
+
+    async def _truoc(self, interaction):
+        self.page = max(0, self.page - 1)
+        await self._ve_lai(interaction)
+
+    async def _sau(self, interaction):
+        self.page += 1
+        await self._ve_lai(interaction)
+
+    async def _lam_moi(self, interaction):
+        await self._ve_lai(interaction)
+
+
+class DetailView(discord.ui.View):
+    """Menu Phân tích trận đấu: các mục chung + thẻ riêng từng người."""
+
+    def __init__(self, p, record, section="overview", focus=None):
+        super().__init__(timeout=600)
+        self.p = p
+        self.record = record
+        self.section = section
+        self.focus = focus
+        self._refresh()
+
+    def _refresh(self):
+        self.clear_items()
+        options = [discord.SelectOption(
+            label=nhan, value=ma, default=(ma == self.section))
+            for ma, nhan in the_anh.DETAIL_SECTIONS]
+        for i, x in enumerate(the_anh.participants_of(self.record)[:10]):
+            nhan = f"Thẻ người chơi: {x.get('name') or '?'}"
+            if x.get("champ"):
+                nhan += f" ({x['champ']})"
+            options.append(discord.SelectOption(
+                label=nhan[:100], value=f"player:{i}",
+                default=(self.section == f"player:{i}")))
+        select = discord.ui.Select(placeholder="Phân tích trận đấu…",
+                                   options=options[:25])
+        select.callback = self._chon_muc
+        self.add_item(select)
+        lam_moi = discord.ui.Button(label="Làm mới")
+        lam_moi.callback = self._lam_moi
+        self.add_item(lam_moi)
+
+    def _doc_lai_tran(self):
+        """Đọc lại bản ghi mới nhất của trận này từ hồ sơ hiện tại."""
+        if self.p is not None:
+            moi = get_profile(self.p.name, self.p.discord_id) or self.p
+            self.p = moi
+            ma = str(self.record.get("match_id") or "")
+            if ma:
+                for r in moi.recent:
+                    if str(r.get("match_id") or "") == ma:
+                        self.record = r
+                        break
+
+    async def _ve_lai(self, interaction):
+        await interaction.response.defer()
+        self._doc_lai_tran()
+        focus = self.focus
+        if self.section.startswith("player:"):
+            ds = the_anh.participants_of(self.record)
+            idx = int(self.section.split(":", 1)[1])
+            focus = ds[idx] if 0 <= idx < len(ds) else focus
+        png = await _detail_png(self.p, self.record, self.section, focus)
+        self._refresh()
+        if png:
+            await interaction.edit_original_response(
+                attachments=[_card_file(png, "bao-cao-tran.png")],
+                embed=None, view=self)
+        else:
+            await interaction.edit_original_response(
+                attachments=[], view=self,
+                embed=_detail_fallback_embed(self.p, self.record,
+                                             self.section, focus))
+
+    async def _chon_muc(self, interaction):
+        self.section = interaction.data["values"][0]
+        await self._ve_lai(interaction)
+
+    async def _lam_moi(self, interaction):
+        await self._ve_lai(interaction)
+
+
+class RadarView(discord.ui.View):
+    """Chọn trận để chụp snapshot, Trước/Tiếp lật trang phòng live."""
+
+    def __init__(self, page=0):
+        super().__init__(timeout=600)
+        self.page = page
+        self.total_pages = 1
+        self._refresh()
+
+    def _refresh(self):
+        self.clear_items()
+        rooms, trang, self.page, self.total_pages = _radar_page(self.page)
+        if trang:
+            options = []
+            for room in trang:
+                nguoi = ", ".join(x["name"] for x in room["linked"])
+                nhan = f"{room['mode']} · {room['game_code']}"
+                if nguoi:
+                    nhan += f" · {nguoi}"
+                options.append(discord.SelectOption(
+                    label=nhan[:100], value=room["game_id"] or room["game_code"],
+                    description=f"Đồng hồ trận {room['clock']}"[:100]))
+            select = discord.ui.Select(
+                placeholder="Chọn một trận để chụp snapshot…",
+                options=options)
+            select.callback = self._chon_tran
+            self.add_item(select)
+        truoc = discord.ui.Button(label="◀ Trước", disabled=self.page <= 0)
+        truoc.callback = self._truoc
+        self.add_item(truoc)
+        lam_moi = discord.ui.Button(label="Làm mới")
+        lam_moi.callback = self._lam_moi
+        self.add_item(lam_moi)
+        sau = discord.ui.Button(
+            label="Tiếp ▶", disabled=self.page >= self.total_pages - 1)
+        sau.callback = self._sau
+        self.add_item(sau)
+
+    async def _ve_lai(self, interaction):
+        await interaction.response.defer()
+        png, self.page, self.total_pages = await _radar_png(self.page)
+        self._refresh()
+        if png:
+            await interaction.edit_original_response(
+                attachments=[_card_file(png, "radar.png")], embed=None,
+                view=self)
+        else:
+            await interaction.edit_original_response(
+                attachments=[], embed=radar_embed(), view=self)
+
+    async def _chon_tran(self, interaction):
+        game_id = interaction.data["values"][0]
+        room = _room_by_game_id(game_id)
+        if room is None:
+            await interaction.response.send_message(
+                "Trận này vừa kết thúc hoặc radar chưa thấy nữa, "
+                "bấm Làm mới để xem danh sách phòng mới nhất nhé.")
+            return
+        await interaction.response.defer()
+        png = await _live_snapshot_png(room)
+        view = LiveSnapshotView(room["game_id"])
+        if png:
+            await interaction.followup.send(
+                file=_card_file(png, "snapshot-live.png"), view=view)
+        else:
+            await interaction.followup.send(
+                embed=_live_snapshot_embed(room), view=view)
+
+    async def _truoc(self, interaction):
+        self.page = max(0, self.page - 1)
+        await self._ve_lai(interaction)
+
+    async def _sau(self, interaction):
+        self.page += 1
+        await self._ve_lai(interaction)
+
+    async def _lam_moi(self, interaction):
+        await self._ve_lai(interaction)
+
+
+class LiveSnapshotView(discord.ui.View):
+    """Làm mới snapshot của một trận live theo mã trận."""
+
+    def __init__(self, game_id):
+        super().__init__(timeout=600)
+        self.game_id = str(game_id or "")
+        lam_moi = discord.ui.Button(label="Làm mới snapshot")
+        lam_moi.callback = self._lam_moi
+        self.add_item(lam_moi)
+
+    async def _lam_moi(self, interaction):
+        room = _room_by_game_id(self.game_id)
+        if room is None:
+            await interaction.response.send_message(
+                "Trận này đã kết thúc, radar không còn thấy nữa. "
+                "Gõ /history sau ít phút để xem báo cáo sau trận nhé.")
+            return
+        await interaction.response.defer()
+        png = await _live_snapshot_png(room)
+        if png:
+            await interaction.edit_original_response(
+                attachments=[_card_file(png, "snapshot-live.png")],
+                embed=None, view=self)
+        else:
+            await interaction.edit_original_response(
+                attachments=[], embed=_live_snapshot_embed(room), view=self)
 
 
 intents = discord.Intents.default()
@@ -2340,13 +3350,24 @@ async def ping_slash(interaction: discord.Interaction):
 
 
 class HistoryView(discord.ui.View):
-    """Lật trang lịch sử + chọn trận xem báo cáo, hiện công khai trong kênh."""
+    """Lịch sử 5 trận/trang: chọn trận xem thẻ báo cáo, Trước/Làm mới/Tiếp.
+
+    Làm mới đọc lại hồ sơ mới nhất (trận vừa track xong hiện ngay),
+    giữ nguyên trang đang xem nếu trang đó còn tồn tại.
+    """
 
     def __init__(self, p, page=0):
-        super().__init__(timeout=300)
+        super().__init__(timeout=600)
         self.p = p
         self.page = page
         self._refresh()
+
+    def _doc_lai_ho_so(self):
+        moi = get_profile(self.p.name, self.p.discord_id)
+        if moi is not None:
+            self.p = moi
+        tong_trang = history_pages(self.p)
+        self.page = max(0, min(self.page, tong_trang - 1)) if tong_trang else 0
 
     def _refresh(self):
         self.clear_items()
@@ -2360,35 +3381,58 @@ class HistoryView(discord.ui.View):
             nhan += f" · {r['k']}/{r['d']}/{r['a']}"
             options.append(discord.SelectOption(label=nhan[:100],
                                                 value=str(dau + i)))
-        select = discord.ui.Select(placeholder="Chọn một trận để xem báo cáo…",
-                                   options=options)
-        select.callback = self._chon_tran
-        self.add_item(select)
-        truoc = discord.ui.Button(label="◀ Trang trước",
-                                  disabled=self.page <= 0)
+        if options:
+            select = discord.ui.Select(
+                placeholder="Chọn một trận để xem thẻ báo cáo…",
+                options=options)
+            select.callback = self._chon_tran
+            self.add_item(select)
+        truoc = discord.ui.Button(label="◀ Trước", disabled=self.page <= 0)
         truoc.callback = self._trang_truoc
         self.add_item(truoc)
-        sau = discord.ui.Button(label="Trang sau ▶",
+        lam_moi = discord.ui.Button(label="Làm mới")
+        lam_moi.callback = self._lam_moi
+        self.add_item(lam_moi)
+        sau = discord.ui.Button(label="Tiếp ▶",
                                 disabled=self.page >= tong_trang - 1)
         sau.callback = self._trang_sau
         self.add_item(sau)
 
     async def _chon_tran(self, interaction):
+        self._doc_lai_ho_so()
         idx = int(interaction.data["values"][0])
-        await interaction.response.send_message(
-            embed=detail_embed(self.p, self.p.recent[idx]))
+        if not (0 <= idx < len(self.p.recent)):
+            await interaction.response.send_message(
+                "Trận này không còn trong lịch sử đã lưu, bấm Làm mới "
+                "ở thẻ lịch sử để xem danh sách mới nhất nhé.")
+            return
+        record = self.p.recent[idx]
+        await interaction.response.defer()
+        png = await _detail_png(self.p, record)
+        view = DetailView(self.p, record)
+        if png:
+            await interaction.followup.send(
+                file=_card_file(png, "bao-cao-tran.png"), view=view)
+        else:
+            await interaction.followup.send(
+                embed=_detail_fallback_embed(self.p, record), view=view)
+
+    async def _ve_lai(self, interaction):
+        self._doc_lai_ho_so()
+        self._refresh()
+        await interaction.response.edit_message(
+            embed=history_embed(self.p, self.page), view=self)
 
     async def _trang_truoc(self, interaction):
         self.page = max(0, self.page - 1)
-        self._refresh()
-        await interaction.response.edit_message(
-            embed=history_embed(self.p, self.page), view=self)
+        await self._ve_lai(interaction)
+
+    async def _lam_moi(self, interaction):
+        await self._ve_lai(interaction)
 
     async def _trang_sau(self, interaction):
-        self.page = min(history_pages(self.p) - 1, self.page + 1)
-        self._refresh()
-        await interaction.response.edit_message(
-            embed=history_embed(self.p, self.page), view=self)
+        self.page += 1
+        await self._ve_lai(interaction)
 
 
 def _member_arg(interaction, member):
@@ -2470,17 +3514,41 @@ async def champion_slash(interaction: discord.Interaction, champ: str,
         embed=champion_embed(p, champ, limit, user.display_name))
 
 
-@bot.tree.command(name="compare", description="So sánh hai người chơi")
+@bot.tree.command(name="compare",
+                  description="Thẻ đối đầu hai người theo 20/50/100 trận")
 @app_commands.describe(
     member1="Người thứ nhất",
-    member2="Người thứ hai (bỏ trống là so với chính mình)")
+    member2="Người thứ hai (bỏ trống là so với chính mình)",
+    window="Cửa sổ trận gần nhất của mỗi người")
+@app_commands.choices(window=[
+    app_commands.Choice(name="20 trận gần nhất", value=20),
+    app_commands.Choice(name="50 trận gần nhất", value=50),
+    app_commands.Choice(name="100 trận gần nhất", value=100),
+])
 async def compare_slash(interaction: discord.Interaction,
                         member1: discord.Member,
-                        member2: discord.Member = None):
+                        member2: discord.Member = None,
+                        window: app_commands.Choice[int] = None):
     member2 = member2 or interaction.user
-    await interaction.response.send_message(embed=compare_embed(
-        _profile_for(member1), _profile_for(member2),
-        member1.display_name, member2.display_name))
+    p1, p2 = _profile_for(member1), _profile_for(member2)
+    if not (p1 and p1.stats_visible and p2 and p2.stats_visible):
+        await interaction.response.send_message(embed=compare_embed(
+            p1, p2, member1.display_name, member2.display_name))
+        return
+    cua_so = window.value if window else 20
+    await interaction.response.defer()
+    png = await _compare_png(p1, p2, member1.display_name,
+                             member2.display_name, cua_so)
+    view = CompareView(p1, p2, member1.display_name,
+                       member2.display_name, cua_so)
+    if png:
+        await interaction.followup.send(
+            file=_card_file(png, "doi-dau.png"), view=view)
+    else:
+        await interaction.followup.send(
+            embed=compare_window_embed(p1, p2, member1.display_name,
+                                       member2.display_name, cua_so),
+            view=view)
 
 
 @bot.tree.command(name="history",
@@ -2498,7 +3566,7 @@ async def history_slash(interaction: discord.Interaction,
 
 @bot.tree.command(
     name="detail",
-    description="Báo cáo sau trận, xem của mình hoặc của thành viên khác")
+    description="Thẻ báo cáo sau trận + phân tích trận đấu")
 @app_commands.describe(
     member="Xem báo cáo của người này (bỏ trống là của mình)",
     match_id="Mã trận đã track, xem trong /history "
@@ -2507,13 +3575,42 @@ async def detail_slash(interaction: discord.Interaction,
                        member: discord.Member = None,
                        match_id: str = None):
     if member is None and match_id:
-        # chỉ kèm mã trận thì tra theo mã như trước, trận của ai cũng xem
-        # được công khai, miễn người đó đã mở stats
-        embed = detail_by_id_embed(match_id)
+        # chỉ kèm mã trận thì tra theo mã, trận của ai cũng xem được
+        # công khai, miễn người đó đã mở stats
+        tim_thay = find_match(match_id)
+        if not tim_thay:
+            await interaction.response.send_message(
+                embed=detail_by_id_embed(match_id))
+            return
+        p, record = tim_thay
+        if not p.stats_visible:
+            await interaction.response.send_message(
+                embed=_locked_embed("🧾 Báo cáo sau trận", p))
+            return
     else:
         user, p = _member_arg(interaction, member)
-        embed = detail_for_embed(p, user.display_name, match_id or "")
-    await interaction.response.send_message(embed=embed)
+        if p is None or not p.stats_visible:
+            await interaction.response.send_message(
+                embed=_locked_embed("🧾 Báo cáo sau trận", p,
+                                    user.display_name))
+            return
+        ma = str(match_id or "").strip()
+        record = next((r for r in p.recent
+                       if str(r.get("match_id") or "") == ma), None) \
+            if ma else (p.recent[0] if p.recent else None)
+        if record is None:
+            await interaction.response.send_message(
+                embed=detail_for_embed(p, user.display_name, ma))
+            return
+    await interaction.response.defer()
+    png = await _detail_png(p, record)
+    view = DetailView(p, record)
+    if png:
+        await interaction.followup.send(
+            file=_card_file(png, "bao-cao-tran.png"), view=view)
+    else:
+        await interaction.followup.send(
+            embed=_detail_fallback_embed(p, record), view=view)
 
 
 @bot.tree.command(name="ingame", description="Snapshot trận đang chơi")
@@ -2525,24 +3622,46 @@ async def ingame_slash(interaction: discord.Interaction,
         embed=ingame_embed(p, user.display_name))
 
 
-@bot.tree.command(name="radar", description="Các phòng đang chơi")
+@bot.tree.command(name="radar",
+                  description="Thẻ phòng đang chơi, chọn trận chụp snapshot")
 async def radar_slash(interaction: discord.Interaction):
-    await interaction.response.send_message(embed=radar_embed())
+    await interaction.response.defer()
+    png, page, _ = await _radar_png(0)
+    view = RadarView(page)
+    if png:
+        await interaction.followup.send(
+            file=_card_file(png, "radar.png"), view=view)
+    else:
+        await interaction.followup.send(embed=radar_embed(), view=view)
 
 
-@bot.tree.command(name="leaderboard", description="Bảng xếp hạng cả đội")
-@app_commands.describe(limit="Hiện bao nhiêu người, 1-25",
-                       metric="Xếp theo số game, winrate hay KDA")
-@app_commands.choices(metric=[
-    app_commands.Choice(name="Số game", value="games"),
-    app_commands.Choice(name="Winrate", value="winrate"),
-    app_commands.Choice(name="KDA", value="kda"),
-])
+@bot.tree.command(name="leaderboard",
+                  description="Thẻ xếp hạng top 5, chọn bảng và cửa sổ trận")
+@app_commands.describe(
+    board="Bảng xếp hạng muốn xem trước (đổi tiếp ở menu dưới thẻ)",
+    window="Cửa sổ trận gần nhất của từng người")
+@app_commands.choices(
+    board=[app_commands.Choice(name=nhan, value=ma)
+           for ma, nhan in the_anh.LEADERBOARDS],
+    window=[
+        app_commands.Choice(name="20 trận gần nhất", value=20),
+        app_commands.Choice(name="50 trận gần nhất", value=50),
+        app_commands.Choice(name="100 trận gần nhất", value=100),
+    ])
 async def leaderboard_slash(interaction: discord.Interaction,
-                            limit: app_commands.Range[int, 1, 25] = 10,
-                            metric: app_commands.Choice[str] = None):
-    await interaction.response.send_message(embed=leaderboard_embed(
-        limit, metric.value if metric else "games"))
+                            board: app_commands.Choice[str] = None,
+                            window: app_commands.Choice[int] = None):
+    bang = board.value if board else "winrate"
+    cua_so = window.value if window else 20
+    await interaction.response.defer()
+    png, page, _ = await _leaderboard_png(bang, cua_so, 0)
+    view = LeaderboardView(bang, cua_so, page)
+    if png:
+        await interaction.followup.send(
+            file=_card_file(png, "xep-hang.png"), view=view)
+    else:
+        await interaction.followup.send(
+            embed=leaderboard_window_embed(bang, cua_so, page), view=view)
 
 
 @bot.tree.command(name="health",
