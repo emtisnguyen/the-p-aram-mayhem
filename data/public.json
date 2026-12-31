@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "updated_at": "2026-12-31T03:08:47.194924+07:00",
+  "version": 2,
+  "updated_at": "2027-01-01T03:02:55.344084+07:00",
   "totals": {
     "profiles_tracked": 1,
     "members": 0,
@@ -14,13 +14,30 @@
   "progress": [
     {
       "name": "anhbachacu",
+      "display_name": "tiz",
+      "username": "zhouckoniz",
+      "avatar_url": "https://cdn.discordapp.com/avatars/1554219777998856222/4cf29d0006acb25c009efe0398c63741.png?size=256",
+      "banner_url": "",
+      "accent_color": "#000000",
+      "riot_id": "3mtizkoniz#1402",
+      "main_champ": "",
       "games": 0,
       "is_member": false,
       "linked": true,
       "stats_visible": false,
+      "status": "dang_cay",
+      "is_live": false,
+      "live_champ": "",
+      "live_mode": "",
+      "joined_at": "",
+      "joined_date": "",
+      "discord_joined_at": "2026-11-24T17:02:18.839000+07:00",
+      "first_seen_at": "",
+      "badges": [],
       "next_milestone": 5,
       "remaining_games": 5,
-      "progress_percent": 0
+      "progress_percent": 0,
+      "member_progress_percent": 0
     }
   ],
   "members": [],
