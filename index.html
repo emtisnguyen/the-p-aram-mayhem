@@ -210,7 +210,6 @@ tr:last-child td{border-bottom:none}
 .player-line .who{flex:1;min-width:0}.player-line .who b{font-size:16px}
 .player-line .detail{color:var(--muted);font-size:14px;margin-top:2px;overflow-wrap:anywhere}
 .result{font-weight:900;white-space:nowrap}.result.win{color:var(--green)}.result.loss{color:#ff93a3}
-.updated-line{color:var(--muted);font-size:13.5px;margin:-12px 0 22px}
 .view{display:none}
 .view.on{display:block}
 .page-title{margin-top:38px}
@@ -308,14 +307,7 @@ tr:last-child td{border-bottom:none}
 .build-src{color:var(--muted);font-size:13.5px;margin-top:18px}
 
 /* ===== danh bạ: lưới thẻ thành viên cầu băng ===== */
-.db-summary{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
-.db-summary .o{flex:1;min-width:128px;border:1px solid var(--line);padding:13px 16px;
-  background:color-mix(in srgb,var(--card) 92%,transparent);
-  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
-.db-summary .v{font-size:27px;font-weight:900;font-style:italic;line-height:1;color:#fff}
-.db-summary .v em{font-style:italic;color:var(--teal)}
-.db-summary .k{margin-top:4px;font-size:11.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);font-weight:700}
-.db-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.db-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0 14px}
 .db-tools input[type=search],.db-tools select{padding:11px 14px;border:1px solid var(--line);
   background:var(--bg2);color:var(--text);font-size:15px;font-family:inherit;
   clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
@@ -553,11 +545,6 @@ footer .wrap{display:grid;gap:10px}
   <section class="block" id="danh-ba">
     <div class="sec-head"><span class="tag">Checkpoint 03</span>
       <h2><img class="lol-icon" src="https://ddragon.leagueoflegends.com/cdn/14.24.1/img/item/3165.png" alt="Quỷ Thư Morello" data-item-id="3165" tabindex="0"> Danh bạ</h2></div>
-    <p class="sec-desc">Đủ 5 game cùng đội là tự vào danh bạ, đủ 25 game là mở full stats.
-      Trước mốc 25 chỉ hiện tiến độ, chưa hiện stats. Thẻ hiện ảnh đại diện và
-      banner Discord của từng người, ai chưa có banner thì lấy nền tướng tủ.</p>
-    <p class="updated-line" id="publicUpdated">Đang đọc dữ liệu đội…</p>
-    <div class="db-summary" id="danhBaTong" aria-label="Tổng quan danh bạ"></div>
     <div class="db-tools">
       <input type="search" id="danhBaTim" placeholder="Tìm theo tên, @username hoặc Riot ID…" autocomplete="off" aria-label="Tìm trong danh bạ">
       <div class="db-filters" id="danhBaLoc" role="group" aria-label="Lọc danh bạ">
@@ -1037,13 +1024,6 @@ function veDanhBa() {
     'thanh-vien': ds.filter(m => m.laThanhVien).length,
     'full-stats': ds.filter(m => m.moStats).length,
   }
-  $('danhBaTong').innerHTML = [
-    [dem['thanh-vien'], 'Thành viên (5+ game)'],
-    [dem['da-link'], 'Đã link Riot ID'],
-    [dem['full-stats'], 'Full stats (25+ game)'],
-    [ds.length - dem['thanh-vien'], 'Đang cày vào đội'],
-  ].map(([v, k]) => `<div class="o"><p class="v"><em>${v}</em></p>
-    <p class="k">${k}</p></div>`).join('')
   document.querySelectorAll('#danhBaLoc .db-chip').forEach(chip => {
     const nhan = { 'tat-ca': 'Tất cả', 'da-link': 'Đã link',
       'thanh-vien': 'Thành viên', 'full-stats': 'Full stats' }[chip.dataset.loc]
@@ -1244,9 +1224,6 @@ function veDuLieuDoi(data) {
   $('statLive').textContent = live.length || soThat(totals.live_players)
   $('statGames').textContent = soThat(totals.games_tracked,
     progress.reduce((tong, p) => tong + soThat(p.games), 0))
-  $('publicUpdated').textContent = data.updated_at
-    ? `Dữ liệu đội cập nhật lúc ${ngayGio(data.updated_at)} (GMT+7).`
-    : 'Chưa có lần cập nhật dữ liệu đội nào.'
 
   const phutDaChoi = p => {
     if (p.started_at) {
@@ -1328,10 +1305,7 @@ function veDuLieuDoi(data) {
 const taiDuLieuDoi = () => fetch('data/public.json', { cache: 'no-cache' })
   .then(r => { if (!r.ok) throw new Error('chua co du lieu'); return r.json() })
   .then(data => { duLieuDoiCuoi = data; veDuLieuDoi(data) })
-  .catch(() => {
-    $('publicUpdated').textContent =
-      'Chưa có dữ liệu đội được đăng lên trang.'
-  })
+  .catch(() => {})
 taiDuLieuDoi()
 // tải lại mỗi phút để trận đang chơi tự hiện/tự mất, khỏi cần F5
 setInterval(taiDuLieuDoi, 60000)
