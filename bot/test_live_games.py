@@ -277,7 +277,7 @@ class TestLiveGames(unittest.TestCase):
                 / "index.html").read_text(encoding="utf-8")
         for doan in ("Đồng đội cùng phòng", "started_at", "roommates",
                      "setInterval(taiDuLieuDoi, 60000)",
-                     "chưa rõ cầu nào trong ba map"):
+                     "đang chơi"):
             self.assertIn(doan, html)
 
 

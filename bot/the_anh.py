@@ -869,7 +869,7 @@ def render_radar(rooms, page, total_pages, images=None,
         _text(draw, (w - 76, y + 18), phong.get("clock") or "Đang xác minh",
               30, GOLD, anchor="ra")
         _text(draw, (76, y + 62),
-              phong.get("map") or "Chưa rõ cầu nào trong ba map ARAM",
+              phong.get("map") or "Đang chơi",
               23, MUTED, bold=False, max_w=700)
         linked = phong.get("linked") or []
         dong = " · ".join(
@@ -893,7 +893,7 @@ def render_live_snapshot(room, images=None):
     img, draw = _canvas(w, h)
     _header(draw, w, f"Snapshot trận đấu · {room.get('game_code') or ''}",
             f"{room.get('mode') or 'ARAM'} · "
-            f"{room.get('map') or 'Chưa rõ cầu nào'} · "
+            f"{room.get('map') or 'Đang chơi'} · "
             f"đồng hồ trận {room.get('clock') or 'Đang xác minh'}")
     ds = room.get("participants") or []
     teams = {}

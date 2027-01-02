@@ -1242,7 +1242,7 @@ function veDuLieuDoi(data) {
         <article class="card">
           <h3>${iconTuong(p.champ)} ${esc(p.name || '')}</h3>
           <p>${p.riot_id ? esc(p.riot_id) + ' · ' : ''}${p.champ ? esc(p.champ) : 'Đang trong trận'}</p>
-          <p>${esc(p.mode || 'ARAM')} · ${p.map ? esc(p.map) : 'chưa rõ cầu nào trong ba map'}${
+          <p>${esc(p.mode || 'ARAM')} · ${p.map ? esc(p.map) : 'đang chơi'}${
             phut != null ? ` · đã chơi ${phut} phút` : ''}</p>
           ${dongDoi.length ? `<p>Đồng đội cùng phòng: ${dongDoi.map(esc).join(', ')}</p>` : ''}
           ${cungPhong.length ? `<p>Cùng phòng, đội bên kia: ${cungPhong.map(esc).join(', ')}</p>` : ''}

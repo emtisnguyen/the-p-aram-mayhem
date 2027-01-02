@@ -3128,7 +3128,7 @@ def detail_for_embed(p, name=None, match_id=""):
 
 def _live_map_text(snap):
     """Tên map để hiện, không xác định được thì nói thẳng là chưa rõ cầu."""
-    return snap.get("map") or "Chưa rõ cầu nào trong ba map ARAM"
+    return snap.get("map") or "Đang chơi"
 
 
 def _live_snapshot_for(p):
@@ -3707,7 +3707,7 @@ def _live_snapshot_embed(room):
     e = discord.Embed(
         title=f"🎮 Snapshot trận đấu · {room.get('game_code') or ''}",
         description=(f"{room.get('mode') or 'ARAM'} · "
-                     f"{room.get('map') or 'Chưa rõ cầu nào trong ba map ARAM'}"
+                     f"{room.get('map') or 'Đang chơi'}"
                      f" · đồng hồ trận {room.get('clock') or 'Đang xác minh'}"),
         colour=discord.Colour.green())
     teams = {}
