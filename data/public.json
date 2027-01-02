@@ -1,14 +1,14 @@
 {
   "version": 2,
-  "updated_at": "2027-01-02T16:27:18.287395+07:00",
+  "updated_at": "2027-01-02T16:55:43.013299+07:00",
   "totals": {
     "profiles_tracked": 1,
     "members": 0,
     "waiting": 1,
     "linked": 1,
     "stats_visible": 0,
-    "games_tracked": 0,
-    "live_players": 1,
+    "games_tracked": 1,
+    "live_players": 0,
     "recent_matches": 0
   },
   "progress": [
@@ -20,42 +20,27 @@
       "banner_url": "",
       "accent_color": "#000000",
       "riot_id": "3mtizkoniz#1402",
-      "main_champ": "",
-      "games": 0,
+      "main_champ": "Graves",
+      "games": 1,
       "is_member": false,
       "linked": true,
       "stats_visible": false,
       "status": "dang_cay",
-      "is_live": true,
-      "live_champ": "Graves",
-      "live_mode": "ARAM Mayhem",
+      "is_live": false,
+      "live_champ": "",
+      "live_mode": "",
       "joined_at": "",
       "joined_date": "",
       "discord_joined_at": "2026-11-24T17:02:18.839000+07:00",
       "first_seen_at": "",
       "badges": [],
       "next_milestone": 5,
-      "remaining_games": 5,
-      "progress_percent": 0,
-      "member_progress_percent": 0
+      "remaining_games": 4,
+      "progress_percent": 4,
+      "member_progress_percent": 20
     }
   ],
   "members": [],
-  "live_games": [
-    {
-      "name": "anhbachacu",
-      "riot_id": "3mtizkoniz#1402",
-      "champ": "Graves",
-      "mode": "ARAM Mayhem",
-      "queue_id": 2400,
-      "map": "",
-      "map_id": 12,
-      "game_id": "1690530022",
-      "team_id": 100,
-      "started_at": "2027-01-02T16:26:40.427000+07:00",
-      "teammates": [],
-      "roommates": []
-    }
-  ],
+  "live_games": [],
   "recent_matches": []
 }
