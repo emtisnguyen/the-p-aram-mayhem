@@ -1304,7 +1304,7 @@ async def poll_live_once(client=None, now=None, notify_live_fn=None):
     live_state["last_poll"] = now
     if doi:
         schedule_public_export("live")
-    await _announce_new_live_rooms(now, notify_live_fn)
+    # Không tự gửi snapshot vào kênh; chỉ hiện khi người dùng gọi lệnh xem.
     return len(live_games)
 
 

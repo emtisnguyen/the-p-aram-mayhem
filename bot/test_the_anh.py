@@ -391,7 +391,7 @@ class TestRadarVaThongBaoLive(unittest.TestCase):
         snap = bot.parse_live_game(payload_live(bat_dau_ms=0), p)
         self.assertEqual(bot._live_clock_text(snap), "Đang xác minh")
 
-    def test_bao_tran_moi_mot_lan_ke_ca_restart(self):
+    def test_khong_tu_gui_snapshot_khi_thay_tran_moi(self):
         bot.CHANNEL_ID = 123456
         bao = []
 
@@ -402,14 +402,8 @@ class TestRadarVaThongBaoLive(unittest.TestCase):
         client = ClientLiveGia(payload_live())
         asyncio.run(bot.poll_live_once(client, notify_live_fn=notify_gia))
         asyncio.run(bot.poll_live_once(client, notify_live_fn=notify_gia))
-        self.assertEqual(bao, ["VN2_999"])  # quét lại không báo trùng
-        # restart: đọc lại hồ sơ từ file, mã trận đã báo còn nguyên
-        bot.live_games.clear()
-        bot.announced_live_games.clear()
-        bot.load_profiles()
-        self.assertIn("999", bot.announced_live_games)
-        asyncio.run(bot.poll_live_once(client, notify_live_fn=notify_gia))
-        self.assertEqual(bao, ["VN2_999"])
+        self.assertEqual(bao, [])
+        self.assertEqual(len(bot._live_rooms()), 1)  # lệnh xem vẫn có dữ liệu
 
     def test_chua_cau_hinh_kenh_chi_radar_va_health_bao_ro(self):
         bot.CHANNEL_ID = None
