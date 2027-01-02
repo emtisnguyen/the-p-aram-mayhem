@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated_at": "2027-01-02T15:54:44.610707+07:00",
+  "updated_at": "2027-01-02T15:56:56.298950+07:00",
   "totals": {
     "profiles_tracked": 1,
     "members": 0,
@@ -8,7 +8,7 @@
     "linked": 1,
     "stats_visible": 0,
     "games_tracked": 0,
-    "live_players": 0,
+    "live_players": 1,
     "recent_matches": 0
   },
   "progress": [
@@ -26,9 +26,9 @@
       "linked": true,
       "stats_visible": false,
       "status": "dang_cay",
-      "is_live": false,
-      "live_champ": "",
-      "live_mode": "",
+      "is_live": true,
+      "live_champ": "Pyke",
+      "live_mode": "ARAM Mayhem",
       "joined_at": "",
       "joined_date": "",
       "discord_joined_at": "2026-11-24T17:02:18.839000+07:00",
@@ -41,6 +41,21 @@
     }
   ],
   "members": [],
-  "live_games": [],
+  "live_games": [
+    {
+      "name": "anhbachacu",
+      "riot_id": "3mtizkoniz#1402",
+      "champ": "Pyke",
+      "mode": "ARAM Mayhem",
+      "queue_id": 2400,
+      "map": "",
+      "map_id": 12,
+      "game_id": "1690501215",
+      "team_id": 200,
+      "started_at": "2027-01-02T15:56:33.696000+07:00",
+      "teammates": [],
+      "roommates": []
+    }
+  ],
   "recent_matches": []
 }
