@@ -174,6 +174,8 @@ class Profile:
     seen_match_ids: list = field(default_factory=list)  # mã trận đã ghi/bỏ qua
     needs_baseline: bool = False  # mới link mà chưa chốt được danh sách trận cũ
     games: int = 0
+    progress_only_games: int = 0  # Mayhem chỉ biết đã chơi, không biết thắng/thua
+    counted_live_game_ids: list = field(default_factory=list)
     wins: int = 0
     k: int = 0
     d: int = 0
@@ -220,11 +222,12 @@ class Profile:
 
     @property
     def losses(self):
-        return self.games - self.wins
+        return max(0, self.games - self.progress_only_games - self.wins)
 
     @property
     def winrate(self):
-        return self.wins / self.games * 100 if self.games else 0
+        known = self.games - self.progress_only_games
+        return self.wins / known * 100 if known else 0
 
     @property
     def kda(self):
@@ -274,7 +277,8 @@ def _profile_to_dict(p):
         "name": p.name, "discord_id": p.discord_id, "riot_id": p.riot_id,
         "puuid": p.puuid, "seen_match_ids": p.seen_match_ids[-500:],
         "needs_baseline": p.needs_baseline,
-        "games": p.games, "wins": p.wins, "k": p.k, "d": p.d, "a": p.a,
+        "games": p.games, "progress_only_games": p.progress_only_games,
+        "counted_live_game_ids": p.counted_live_game_ids[-500:], "wins": p.wins, "k": p.k, "d": p.d, "a": p.a,
         "cs": p.cs, "playtime_minutes": p.playtime_minutes,
         "joined_at": p.joined_at, "badges": p.badges,
         "discord_username": p.discord_username,
@@ -297,7 +301,8 @@ def _profile_to_dict(p):
 def _profile_from_dict(data):
     p = Profile(name=data.get("name", "?"), discord_id=data.get("discord_id"))
     for truong in ("riot_id", "puuid", "seen_match_ids", "needs_baseline",
-                   "games", "wins", "k", "d", "a", "cs", "playtime_minutes",
+                   "games", "progress_only_games", "counted_live_game_ids",
+                   "wins", "k", "d", "a", "cs", "playtime_minutes",
                    "joined_at", "badges", "best_damage", "best_damage_champ",
                    "best_tank", "best_tank_champ", "recent",
                    "discord_username", "discord_display_name", "avatar_url",
@@ -1204,6 +1209,40 @@ def _live_signature(snaps):
         for s in snaps.values())
 
 
+
+def _count_finished_mayhem(old_live, new_live, now):
+    """Mayhem không có lịch sử qua Riot API: trận live biến mất sau ít
+    nhất 5 phút thì tính 1 trận tiến độ, không đoán thắng/thua/KDA."""
+    counted = 0
+    for discord_id, snap in (old_live or {}).items():
+        current = (new_live or {}).get(discord_id)
+        if current and current.get("game_id") == snap.get("game_id"):
+            continue
+        if snap.get("queue_id") != QUEUE_MAYHEM or not snap.get("game_id"):
+            continue
+        try:
+            started = datetime.fromisoformat(snap.get("started_at") or "")
+        except ValueError:
+            continue
+        if (now - started).total_seconds() < 300:
+            continue
+        profile = profiles.get(discord_id)
+        if profile is None or str(snap["game_id"]) in profile.counted_live_game_ids:
+            continue
+        profile.counted_live_game_ids = (profile.counted_live_game_ids + [str(snap["game_id"])])[-500:]
+        profile.games += 1
+        profile.progress_only_games += 1
+        if snap.get("champ"):
+            profile.champ_counts[snap["champ"]] += 1
+        if profile.games == MOC_THANH_VIEN:
+            profile.joined_at = date.today().strftime("%d/%m/%Y")
+        counted += 1
+    if counted:
+        save_profiles()
+        schedule_public_export("mayhem-progress")
+    return counted
+
+
 async def poll_live_once(client=None, now=None, notify_live_fn=None):
     """Tra spectator-v5 một vòng cho mọi người đã link.
 
@@ -1299,6 +1338,7 @@ async def poll_live_once(client=None, now=None, notify_live_fn=None):
                 str(nguoi.get("riot_id") or "").lower(), "")
 
     doi = _live_signature(moi) != _live_signature(live_games)
+    _count_finished_mayhem(dict(live_games), moi, now)
     live_games.clear()
     live_games.update(moi)
     live_state["last_poll"] = now
